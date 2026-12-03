@@ -10,6 +10,8 @@ test("@slow EN to ES, IT, FR back to back: no errors, sensible output, timings",
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push("console.error: " + m.text()); });
 
+  const failed = [];
+  page.on("requestfailed", (r) => failed.push(`${r.url()} ${r.failure()?.errorText}`));
   const t0 = Date.now();
   await page.goto("/#/translate");
   await expect(page.getByTestId("nlp-status")).toContainText(/ready/i, { timeout: SLOW });
@@ -53,5 +55,6 @@ test("@slow EN to ES, IT, FR back to back: no errors, sensible output, timings",
   console.log("[perf] " + JSON.stringify(timings, null, 1));
   const models = new Set(audit.inside.map((u) => new URL(u).pathname.match(/^\/models\/Xenova\/(opus-mt-[a-z-]+)\//)?.[1]).filter(Boolean));
   console.log("[perf] model dirs requested: " + [...models].join(", "));
+  console.log("[perf] failed requests: " + JSON.stringify(failed));
   expect(errors, errors.join("\n")).toEqual([]);
 });
