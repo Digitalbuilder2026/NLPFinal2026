@@ -1,4 +1,4 @@
-import { h, clear, notice, announce, fmtInt } from "../components/dom.js";
+import { h, clear, notice, fmtInt } from "../components/dom.js";
 import { badge } from "../components/badge.js";
 import { loadData, tryLoadData, dataUrl } from "../data.js";
 
@@ -76,15 +76,9 @@ export async function render(root) {
   let timer;
   search.addEventListener("input", () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      apply();
-      announce(count.textContent);
-    }, 150);
+    timer = setTimeout(apply, 150);
   });
-  cat.addEventListener("change", () => {
-    apply();
-    announce(count.textContent);
-  });
+  cat.addEventListener("change", apply); // the role="status" count line is the only announcement
 
   root.append(
     h("p", {}, "Traveler phrases mined from hotel-review collocations (", badge("nltk-build"), ") and annotated with spaCy lemmas, noun chunks and parses (", badge("spacy-build"), "), pre-translated with MarianMT (", badge("opus-build"), ")."),

@@ -6,7 +6,7 @@ export async function render(root) {
   const jump = h(
     "ul",
     { class: "chips", style: "list-style:none;padding:0" },
-    resources.map((g, i) => h("li", {}, h("a", { href: `#res-${i}`, onclick: (e) => jumpTo(e, `res-${i}`) }, g.group))),
+    resources.map((g, i) => h("li", {}, h("button", { type: "button", class: "linklike", onclick: () => jumpTo(`res-${i}`) }, g.group))),
   );
   const list = h(
     "div",
@@ -40,8 +40,8 @@ export async function render(root) {
   );
 }
 
-function jumpTo(e, id) {
-  e.preventDefault(); // the hash is used by the router, so scroll and focus manually
+function jumpTo(id) {
+  // Buttons, not #hash links: the hash belongs to the router.
   const el = document.getElementById(id);
   if (el) {
     el.scrollIntoView();

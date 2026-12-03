@@ -7,16 +7,16 @@ const empty = () => h("p", { class: "muted" }, "No data for this section in the 
 
 function section(testid, title, badges, ...body) {
   const id = `ins-${testid}`;
-  return h("section", { class: "panel", testid, "aria-labelledby": id }, h("h3", { id }, title, badges), ...body);
+  return h("section", { class: "panel", testid, "aria-labelledby": id }, h("h2", { id }, title, badges), ...body);
 }
 
 const entityBars = (title, list, color) =>
   list?.length ? barChart({ title, items: list.map((e) => ({ label: e.text, value: e.count })), axisLabel: "Mentions in sampled reviews", valueHeader: "Mentions", color }) : empty();
 
 function renderCity(name, c) {
-  const nl = c.nltk;
-  const sp = c.spacy;
-  const v = c.vader;
+  const nl = c?.nltk ?? {};
+  const sp = c?.spacy ?? {};
+  const v = c?.vader ?? {};
   const bar = (title, list, extra = {}) =>
     list?.length ? barChart({ title, items: list.map((t) => ({ label: t.term, value: t.count })), axisLabel: "Occurrences", valueHeader: "Count", ...extra }) : empty();
 
@@ -30,13 +30,13 @@ function renderCity(name, c) {
         })
       : empty();
 
-  const labelCounts = v.label_counts;
+  const labelCounts = v.label_counts ?? {};
   return h(
     "div",
     {},
-    h("p", { class: "muted" }, `${fmtInt(c.n_reviews)} sampled reviews · average reviewer score ${fmt(c.avg_reviewer_score, 2)} · ${fmtInt(nl.n_tokens)} tokens`),
+    h("p", { class: "muted" }, `${fmtInt(c?.n_reviews)} sampled reviews · average reviewer score ${fmt(c?.avg_reviewer_score, 2)} · ${fmtInt(nl.n_tokens)} tokens`),
 
-    section("insights-top-words", "Top words and bigrams", badge("nltk-build"), h("div", { class: "grid2" }, bar("Top words (stopwords removed)", nl.top_words.slice(0, 15)), bar("Top bigrams", nl.top_bigrams.slice(0, 15), { color: "#6a4c93" })), nl.top_trigrams?.length ? h("p", {}, h("strong", {}, "Top trigrams: "), nl.top_trigrams.slice(0, 10).map((t) => `${t.term} (${fmtInt(t.count)})`).join(", ")) : null),
+    section("insights-top-words", "Top words and bigrams", badge("nltk-build"), h("div", { class: "grid2" }, bar("Top words (stopwords removed)", (nl.top_words ?? []).slice(0, 15)), bar("Top bigrams", (nl.top_bigrams ?? []).slice(0, 15), { color: "#6a4c93" })), nl.top_trigrams?.length ? h("p", {}, h("strong", {}, "Top trigrams: "), nl.top_trigrams.slice(0, 10).map((t) => `${t.term} (${fmtInt(t.count)})`).join(", ")) : null),
 
     section(
       "insights-key-phrases",
@@ -53,7 +53,7 @@ function renderCity(name, c) {
         : empty(),
     ),
 
-    section("insights-praise-complaints", "Praise versus complaints", [badge("nltk-build"), " "], h("p", { class: "small muted" }, "Phrases scored with VADER on the sentences that contain them."), h("div", { class: "grid2" }, h("div", {}, h("h4", {}, "Praise"), phraseDiv("Praise phrases", nl.pos_phrases)), h("div", {}, h("h4", {}, "Complaints"), phraseDiv("Complaint phrases", nl.neg_phrases)))),
+    section("insights-praise-complaints", "Praise versus complaints", [badge("nltk-build"), " "], h("p", { class: "small muted" }, "Phrases scored with VADER on the sentences that contain them."), h("div", { class: "grid2" }, h("div", {}, h("h3", {}, "Praise"), phraseDiv("Praise phrases", nl.pos_phrases)), h("div", {}, h("h3", {}, "Complaints"), phraseDiv("Complaint phrases", nl.neg_phrases)))),
 
     section(
       "insights-vader",
@@ -136,7 +136,7 @@ export async function render(root) {
   const cities = Object.keys(data.cities);
   const saved = store.get("tt.city");
   const select = h("select", { id: "city", testid: "insights-city-select" }, cities.map((c) => h("option", { value: c, selected: c === (saved && cities.includes(saved) ? saved : cities[0]) }, c)));
-  const body = h("div", { "aria-live": "polite" });
+  const body = h("div");
   const show = () => {
     store.set("tt.city", select.value);
     clear(body).append(renderCity(select.value, data.cities[select.value]));

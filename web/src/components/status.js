@@ -27,8 +27,10 @@ export function statusLine(testid, label) {
 export function describeProgress(p) {
   if (typeof p === "string") return { message: p, fraction: null };
   if (!p || typeof p !== "object") return { message: "Working…", fraction: null };
-  const message = p.message || p.text || p.stage || p.status || "Working…";
-  let fraction = typeof p.progress === "number" ? p.progress : typeof p.fraction === "number" ? p.fraction : null;
+  // nlp-client.js sends {stage: "pyodide"|"nltk"|"data"|"ready", pct: 0..100}
+  const STAGES = { pyodide: "Loading Python (Pyodide)…", nltk: "Loading NLTK…", data: "Loading NLTK data (tokenizer, stopwords, VADER)…", ready: "NLTK ready." };
+  const message = p.message || p.text || STAGES[p.stage] || p.stage || p.status || "Working…";
+  let fraction = typeof p.progress === "number" ? p.progress : typeof p.fraction === "number" ? p.fraction : typeof p.pct === "number" ? p.pct : null;
   if (fraction != null && fraction > 1) fraction /= 100;
   return { message: String(message), fraction };
 }
@@ -71,4 +73,16 @@ export function makeModelProgress(setStatus, name) {
       setStatus(`${name} model: ${e.status}…`, null);
     }
   };
+}
+
+/**
+ * Turn a model-loading error into a message a traveler can act on. A missing model file is served by the
+ * dev/preview server as index.html, so Transformers.js fails with "Unexpected token '<'" (invalid JSON).
+ */
+export function friendlyModelError(err, name = "translation") {
+  const raw = String(err?.message ?? err ?? "");
+  if (/Unexpected token\s*'?<|is not valid JSON|not valid JSON|Could not locate file|404|Failed to fetch|NetworkError|Load failed/i.test(raw)) {
+    return `The ${name} model files are missing from this site (they are created by the build and are not part of the demo fixtures). Run the full build, then reload.`;
+  }
+  return raw || "unknown error";
 }

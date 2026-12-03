@@ -3,7 +3,7 @@
 // -> unmask -> VADER (English text) -> word breakdown + phrasebook match from build-time JSON.
 import { h, clear, announce, store, notice, fmt, signed, DIRECTIONS, directionLabel, LANG_NAMES } from "../components/dom.js";
 import { badge } from "../components/badge.js";
-import { statusLine, describeProgress, makeModelProgress } from "../components/status.js";
+import { statusLine, describeProgress, makeModelProgress, friendlyModelError } from "../components/status.js";
 import { getModule, NOT_BUILT } from "../components/optional.js";
 import { tryLoadData, dataUrl } from "../data.js";
 
@@ -168,7 +168,7 @@ export async function render(root) {
       await tr.preload(direction, makeModelProgress((m, f) => mtStatus.set(m, f), name));
       mtStatus.set(`${name} model ready.`);
     } catch (err) {
-      mtStatus.set(`Could not load the ${name} model: ${err.message}`);
+      mtStatus.set(`Could not load the ${name} model: ${friendlyModelError(err, name)}`);
     }
   }
   let warmTimer;
@@ -253,8 +253,9 @@ export async function render(root) {
     } catch (err) {
       if (stale()) return;
       console.error(err);
-      output.replaceChildren(notice(`Translation failed: ${err.message}`, "error"));
-      mtStatus.set(`Error: ${err.message}`);
+      const msg = friendlyModelError(err, directionLabel(dir));
+      output.replaceChildren(notice(`Translation failed: ${msg}`, "error"));
+      mtStatus.set(`Error: ${msg}`);
       announce("Translation failed");
     } finally {
       if (me === runId) {
