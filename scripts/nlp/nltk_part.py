@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 import statistics
+import unicodedata
 from collections import Counter, defaultdict
 from functools import lru_cache
 
@@ -38,7 +39,8 @@ from nltk.collocations import (  # noqa: E402
 from nltk.corpus import stopwords as _stopwords  # noqa: E402
 from nltk.probability import FreqDist  # noqa: E402
 from nltk.sentiment.vader import SentimentIntensityAnalyzer  # noqa: E402
-from nltk.tokenize import sent_tokenize, word_tokenize  # noqa: E402
+from nltk.tokenize import word_tokenize  # noqa: E402
+from nltk.tokenize.punkt import PunktTokenizer  # noqa: E402
 from nltk.translate.bleu_score import SmoothingFunction, corpus_bleu  # noqa: E402
 from nltk.translate.chrf_score import corpus_chrf  # noqa: E402
 
@@ -49,8 +51,11 @@ LANG_NAMES = {"en": "english", "es": "spanish", "it": "italian", "fr": "french"}
 # Domain stoplist (English reviews only), on top of NLTK's list. These are filler words that
 # dominate hotel reviews without carrying a topic. We deliberately KEEP "staff", "room",
 # "breakfast", "hotel", "location", ... -- they are the point of the analysis.
+# NOTE (R2 #8): statistics are counted AFTER stopword removal, so a "bigram" such as "room clean" is
+# two adjacent *content* words ("room was clean"), not two adjacent surface words. Counts are over
+# normalized tokens, never over the raw text.
 DOMAIN_STOPWORDS = {
-    "en": frozenset({"would", "could", "also", "us", "get", "got", "one", "even", "really", "us"}),
+    "en": frozenset({"would", "could", "also", "us", "get", "got", "one", "even", "really"}),
     "es": frozenset(),
     "it": frozenset(),
     "fr": frozenset(),
@@ -74,8 +79,68 @@ _ELISION_RE = {
 }
 
 
+# Elision/contraction notes (R6 #3): Treebank leaves "dov'e" and "l'hotel" whole (handled by the split
+# above) but splits English contractions ("can't" -> "ca", "n't"; "didn't" -> "did", "n't"); the
+# stopword list drops "did" but keeps "n't" out of statistics because it is not alphabetic. Use
+# ``normalize_keep_neg`` when negation matters (praise/complaint mining).
+
+# --- Spanish inverted marks (R6 #1) -------------------------------------------------------
+# Treebank glues a leading inverted mark to the next word ("¿Donde" is ONE non-alphabetic token),
+# so stopword and lemma lookup would miss it. Split leading and trailing runs of ¿ / ¡ off tokens.
+_INVERTED = "¿¡"
+_INVERTED_LEAD_RE = re.compile(r"^([¿¡]+)(?=\w)")
+
+
+def _split_inverted(toks: list[str], lang: str) -> list[str]:
+    if lang != "es":
+        return toks
+    out: list[str] = []
+    for t in toks:
+        m = _INVERTED_LEAD_RE.match(t)
+        if m:
+            out.extend(m.group(1))  # one token per mark
+            out.append(t[m.end():])
+        else:
+            out.append(t)
+    return out
+
+
+# --- Punkt abbreviations per language (R6 #2) ----------------------------------------------
+# Punkt splits after "Mme.", "Sr.", "Sig." ... when they are missing from the trained abbreviation
+# list, cutting names across MT calls. We add lowercase types WITHOUT the final period. Deliberately
+# NOT added: "no", "st", "pl" (they end real sentences: "I said no."). Docs:
+# https://www.nltk.org/api/nltk.tokenize.punkt.html (PunktParameters.abbrev_types)
+# KEEP IN SYNC with web/src/py/nlp_runtime.py.
+_ABBREVS = {
+    "en": {"mr", "mrs", "ms", "dr", "prof", "sr", "jr", "p.m", "a.m", "approx", "tel", "ave", "blvd"},
+    "es": {"sr", "sra", "srta", "dr", "dra", "av", "avda", "ud", "uds", "tel", "pza", "ctra", "p.m", "a.m"},
+    "it": {"sig", "sigg", "sig.ra", "dr", "dott", "prof", "avv", "ing", "tel", "p.zza", "v.le", "c.so", "p.m", "a.m"},
+    "fr": {"m", "mm", "mme", "mmes", "mlle", "mlles", "dr", "pr", "me", "av", "bd", "tel", "p.m", "a.m"},
+}
+_PUNKT: dict[str, PunktTokenizer] = {}
+
+
+def _punkt(lang: str) -> PunktTokenizer:
+    tok = _PUNKT.get(lang)
+    if tok is None:
+        tok = PunktTokenizer(_lang_name(lang))  # own instance: never mutate NLTK's shared cache
+        tok._params.abbrev_types.update(_ABBREVS[lang])
+        _PUNKT[lang] = tok
+    return tok
+
+
 def _norm_apostrophes(text: str) -> str:
-    return text.replace("’", "'").replace("ʼ", "'")
+    """NFC-normalize (R2 #4; e + combining accent -> e-acute) and unify curly apostrophes."""
+    return unicodedata.normalize("NFC", text).replace("’", "'").replace("ʼ", "'")
+
+
+# Contraction guard (R2 #2): some cleaned corpora lost the apostrophe ("didn t work well"), which VADER
+# reads as positive. Restore the n't form. The data cleaner restores them too; this is a safety net.
+_NT_RE = re.compile(r"\b(\w+n) t\b", re.IGNORECASE)
+
+
+def fix_contractions(text: str) -> str:
+    return _NT_RE.sub(r"\1't", text)
 
 
 def _lang_name(lang: str) -> str:
@@ -85,10 +150,26 @@ def _lang_name(lang: str) -> str:
         raise ValueError(f"unsupported language {lang!r}; expected one of {sorted(LANG_NAMES)}") from None
 
 
+def _merge_split_apostrophes(toks: list[str], lang: str) -> list[str]:
+    """NLTK 3.9.4 (Pyodide) tokenizes Italian "dov'e" as dov / ' / e where 3.10.x keeps "dov'e" whole.
+    Re-join [prefix, "'", rest] so both versions give identical tokens (R6 #3), then the elision split runs."""
+    out: list[str] = []
+    i = 0
+    while i < len(toks):
+        if i + 2 < len(toks) and toks[i + 1] == "'" and toks[i].isalpha() and toks[i + 2][:1].isalnum():
+            out.append(toks[i] + "'" + toks[i + 2])
+            i += 3
+        else:
+            out.append(toks[i])
+            i += 1
+    return out
+
+
 def _split_elisions(toks: list[str], lang: str) -> list[str]:
     rx = _ELISION_RE.get(lang)
     if rx is None:
         return toks
+    toks = _merge_split_apostrophes(toks, lang)
     out: list[str] = []
     for t in toks:
         m = rx.match(t)
@@ -102,13 +183,13 @@ def _split_elisions(toks: list[str], lang: str) -> list[str]:
 
 def sentences(text: str, lang: str = "en") -> list[str]:
     """Punkt sentence split (punkt_tab) with the right language model."""
-    return sent_tokenize(_norm_apostrophes(text), language=_lang_name(lang))
+    return _punkt(lang).tokenize(_norm_apostrophes(text))
 
 
 def _word_tokens(sentence: str, lang: str) -> list[str]:
     """Word-tokenize ONE sentence (preserve_line=True: no second Punkt pass)."""
     toks = word_tokenize(_norm_apostrophes(sentence), language=_lang_name(lang), preserve_line=True)
-    return _split_elisions(toks, lang)
+    return _split_inverted(_split_elisions(toks, lang), lang)
 
 
 def tokens(text: str, lang: str = "en") -> list[str]:
@@ -136,6 +217,31 @@ def normalize(toks: list[str], lang: str = "en") -> list[str]:
     for t in toks:
         t = t.lower()
         if t.isalpha() and len(t) >= 2 and t not in sw:
+            out.append(t)
+    return out
+
+
+_NEG_STEMS = frozenset({"didn", "doesn", "don", "isn", "wasn", "weren", "aren", "hasn", "haven", "hadn", "couldn",
+                        "wouldn", "shouldn", "won", "mustn", "needn", "mightn", "shan", "ain", "n't", "cannot"})
+_NEGATORS = frozenset({"no", "not", "never", "without"})
+
+
+def normalize_keep_neg(toks: list[str], lang: str = "en") -> list[str]:
+    """Like ``normalize`` but KEEPS negation (English): no / not / never / without, and n't / didn (stripped
+    form) -> "not". Repeated negators collapse. For praise/complaint phrase mining only: plain
+    ``normalize`` drops "no"/"not"/"didn" as stopwords, turning "no kettle" into "kettle" (R2 #1)."""
+    if lang != "en":
+        return normalize(toks, lang)
+    sw = _stopword_set(lang)
+    out: list[str] = []
+    for t in toks:
+        t = t.lower()
+        if t in _NEG_STEMS:
+            t = "not"
+        if t in _NEGATORS:
+            if not out or out[-1] != t:
+                out.append(t)
+        elif t.isalpha() and len(t) >= 2 and t not in sw:
             out.append(t)
     return out
 
@@ -172,23 +278,24 @@ def vader_label(compound: float) -> str:
 # --- per-review analysis (cached) ---------------------------------------------------------
 @lru_cache(maxsize=60_000)
 def _field_sentences(text: str) -> tuple:
-    """-> tuple of (n_alpha_tokens, normalized_tokens, compound) per English sentence."""
+    """-> tuple of (n_alpha_tokens, normalized_tokens, compound, negation_keeping_tokens) per English
+    sentence. The text is contraction-repaired first (``fix_contractions``) so VADER sees "didn't"."""
     out = []
-    for s in sentences(text, "en"):
+    for s in sentences(fix_contractions(text), "en"):
         raw = _word_tokens(s, "en")
         n_alpha = sum(1 for t in raw if t.isalpha())
-        out.append((n_alpha, tuple(normalize(raw, "en")), _compound(s)))
+        out.append((n_alpha, tuple(normalize(raw, "en")), _compound(s), tuple(normalize_keep_neg(raw, "en"))))
     return tuple(out)
 
 
 def _iter_sentences(reviews: list[dict]):
-    """Yield (field, n_alpha, norm_tokens, compound) over every sentence of both fields."""
+    """Yield (field, n_alpha, norm_tokens, compound, neg_tokens) over every sentence of both fields."""
     for r in reviews:
         for field, key in (("pos", "positive_text"), ("neg", "negative_text")):
             text = r.get(key) or ""
             if text:
-                for n_alpha, norm, comp in _field_sentences(text):
-                    yield field, n_alpha, norm, comp
+                for n_alpha, norm, comp, negt in _field_sentences(text):
+                    yield field, n_alpha, norm, comp, negt
 
 
 def _ngrams(norm: tuple, n: int):
@@ -201,11 +308,11 @@ def _terms(counter: Counter, top_n: int) -> list[dict]:
     return [{"term": t, "count": int(c)} for t, c in ranked]
 
 
-def _finder_phrases(docs: list[tuple], min_freq: int, top_bi: int, top_tri: int, tri_min_freq: int = 3) -> list[dict]:
+def _finder_phrases(docs: list[tuple], min_freq: int, top_bi: int, top_tri: int, tri_min_freq: int = 5) -> list[dict]:
     """Collocations over sentence-level documents (n-grams never cross sentences).
 
-    Bigrams ranked by likelihood_ratio, trigrams by pmi (frequency filter first: PMI over-rewards
-    rare n-grams). from_documents pads each document with None, so n-grams containing None are dropped.
+    Bigrams ranked by likelihood_ratio, trigrams by pmi (frequency filter first, min 5: PMI over-rewards
+    rare n-grams, and freq 3 surfaced one-off review phrases). from_documents pads each document with None, so n-grams containing None are dropped.
     Docs: https://www.nltk.org/howto/collocations.html
     """
     items: list[dict] = []
@@ -234,15 +341,19 @@ def _sentiment_phrases(sents: list, cls: str) -> list[dict]:
 
     Keeps an n-gram only if it is at least as frequent in its own class as in the opposite class
     (so "front desk" does not show up as both praise and complaint). 35 bigrams + 15 trigrams, min count 3.
+    Uses the negation-keeping token sequence (R2 #1) so "no kettle" / "not clean" survive; n-grams that
+    end in a negator or consist only of negators are skipped.
     """
     own: dict[str, list[float]] = defaultdict(list)
     other: Counter = Counter()
-    for _f, _n, norm, comp in sents:
+    for _f, _n, _norm, comp, norm in sents:
         label = vader_label(comp)
         if label == "neu":
             continue
         for n in (2, 3):
             for ng in _ngrams(norm, n):
+                if ng[-1] in _NEGATORS or all(w in _NEGATORS for w in ng):
+                    continue
                 term = " ".join(ng)
                 if label == cls:
                     own[term].append(comp)
@@ -260,18 +371,20 @@ def _sentiment_phrases(sents: list, cls: str) -> list[dict]:
 # --- public: city blocks ------------------------------------------------------------------
 def city_nltk_block(reviews: list[dict], top_n: int = 30) -> dict:
     """== insights.cities[c].nltk. Counts are over normalized (lowercase, alphabetic, non-stopword)
-    tokens; n-grams are formed inside a sentence on the stopword-free token sequence.
-    ``n_tokens`` = number of alphabetic word tokens before stopword removal.
+    tokens; n-grams are formed inside a sentence on the stopword-free token sequence (so a "bigram"
+    is two adjacent CONTENT words). ``n_tokens`` = number of alphabetic word tokens before stopword removal.
+    ``pos_phrases``/``neg_phrases`` use the negation-keeping sequence. Review fields are the sentence
+    unit only where the corpus has no sentence punctuation (see city_vader_block).
     """
     sents = list(_iter_sentences(reviews))
     n_tokens = sum(s[1] for s in sents)
-    words = FreqDist(w for _f, _n, norm, _c in sents for w in norm)
+    words = FreqDist(w for _f, _n, norm, _c, _g in sents for w in norm)
     bigr: Counter = Counter()
     trigr: Counter = Counter()
-    for _f, _n, norm, _c in sents:
+    for _f, _n, norm, _c, _g in sents:
         bigr.update(" ".join(g) for g in _ngrams(norm, 2))
         trigr.update(" ".join(g) for g in _ngrams(norm, 3))
-    docs = [norm for _f, _n, norm, _c in sents]
+    docs = [norm for _f, _n, norm, _c, _g in sents]
     return {
         "n_tokens": int(n_tokens),
         "top_words": [{"term": t, "count": int(c)} for t, c in sorted(words.items(), key=lambda kv: (-kv[1], kv[0]))[: min(top_n, MAX_LIST)]],
@@ -294,20 +407,24 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
 
 
 def city_vader_block(reviews: list[dict]) -> dict:
-    """== insights.cities[c].vader. Sentence-level VADER over both fields (English text)."""
+    """== insights.cities[c].vader. VADER over the sentences of both fields (English text).
+
+    Note (R2 #3): on this corpus a review field is usually ONE unpunctuated run, so "sentence" is
+    in practice "field"; n_sentences counts Punkt sentences, which equals the field count there.
+    """
     sents = list(_iter_sentences(reviews))
-    comps = [c for _f, _n, _nm, c in sents]
+    comps = [s[3] for s in sents]
     counts = Counter(vader_label(c) for c in comps)
     by_field = {"pos": [], "neg": []}
-    for f, _n, _nm, c in sents:
-        by_field[f].append(c)
+    for s in sents:
+        by_field[s[0]].append(s[3])
 
     def mean(v: list[float]) -> float:
         return round(sum(v) / len(v), 3) if v else 0.0
 
     xs, ys = [], []
     for r in reviews:
-        text = ((r.get("positive_text") or "") + " " + (r.get("negative_text") or "")).strip()
+        text = fix_contractions(((r.get("positive_text") or "") + " " + (r.get("negative_text") or "")).strip())
         if text and r.get("reviewer_score") is not None:
             xs.append(_compound(text))
             ys.append(float(r["reviewer_score"]))
@@ -323,14 +440,15 @@ def city_vader_block(reviews: list[dict]) -> dict:
 
 def mine_collocations(reviews: list[dict], top_n: int = 200, min_freq: int = 5) -> list[dict]:
     """Key phrases over ALL given reviews: up to top_n bigrams (likelihood ratio) and top_n trigrams
-    (PMI, freq >= 3). Items: {term, count, score, measure, n}. Used to confirm phrasebook seeds."""
-    docs = [norm for _f, _n, norm, _c in _iter_sentences(reviews)]
+    (PMI, freq >= 5). Items: {term, count, score, measure, n}. Used to confirm phrasebook seeds."""
+    docs = [s[2] for s in _iter_sentences(reviews)]
     return _finder_phrases(docs, min_freq=min_freq, top_bi=top_n, top_tri=top_n)
 
 
 # --- MT metrics ---------------------------------------------------------------------------
 def _bleu_tokens(text: str, lang: str) -> list[str]:
-    return [t.lower() for t in tokens(text, lang)]
+    """NFC + lowercase + project tokenizer (which also splits Spanish inverted marks)."""
+    return [t.lower() for t in tokens(unicodedata.normalize("NFC", text), lang)]
 
 
 def corpus_bleu_score(hyps: list[str], refs: list[str] | list[list[str]], lang: str) -> float:
@@ -355,13 +473,19 @@ def corpus_bleu_score(hyps: list[str], refs: list[str] | list[list[str]], lang: 
 
 
 def corpus_chrf_score(hyps: list[str], refs: list[str], lang: str) -> float:
-    """Corpus chrF (0-100, 1 dp): character n-grams 1-6, beta=3, case-sensitive, whitespace ignored.
+    """Corpus chrF (0-100, 1 dp): character n-grams 1-6, beta=3, whitespace ignored. Both sides are
+    NFC-normalized and lowercased (same case policy as BLEU), so the score is case-insensitive.
 
-    NLTK's corpus_chrf supports ONE reference per hypothesis (a list of several uses the first) and
-    works on the raw strings, so ``lang`` is accepted for API symmetry but not needed.
+    Caveat (R2 #5): NLTK's ``corpus_chrf`` macro-AVERAGES per-sentence F-scores over sentences and n-gram
+    orders; it does not pool n-gram statistics like sacreBLEU's chrF, so values are not comparable with
+    published chrF numbers. It supports ONE reference per hypothesis (a list of several uses the first).
+    ``lang`` is accepted for API symmetry only.
     Docs: https://www.nltk.org/api/nltk.translate.chrf_score.html
     """
     if not hyps:
         return 0.0
-    refs1 = [r if isinstance(r, str) else r[0] for r in refs]
-    return round(100.0 * float(corpus_chrf(refs1, list(hyps))), 1)
+    def prep(x: str) -> str:
+        return unicodedata.normalize("NFC", x).lower()
+
+    refs1 = [prep(r if isinstance(r, str) else r[0]) for r in refs]
+    return round(100.0 * float(corpus_chrf(refs1, [prep(h) for h in hyps])), 1)
