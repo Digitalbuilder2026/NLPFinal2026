@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata as md
 import json
+import re
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -26,13 +28,23 @@ from scripts.common import BUILD_DIR, CACHE_DIR, DATA_OUT, ROOT, Timer, now_iso,
 CATEGORY_ORDER = ["basics", "hotel", "food", "transport", "directions", "problems"]
 MAX_ENTRIES = 120
 MAX_NER_PER_CITY = 3
-# Template per entity label (D5): only the first two LANDMARK/TRANSPORT per city, <= 3 per city overall.
+# Templates (D5; <= 3 per city: 2 LANDMARK + 1 TRANSPORT). {X} is the name with its English determiner
+# already attached, e.g. "the Louvre" (R5 #14).
 TEMPLATES = {
     "LANDMARK": ["How do I get to {X}?", "Is {X} far from here?"],
-    "TRANSPORT": ["Which metro line goes to {X}?", "How do I get to {X}?"],
+    "STATION": ["Which metro line goes to {X}?", "How do I get to {X}?"],
+    "AIRPORT": ["Is there a bus to {X}?", "How do I get to {X}?"],
+    "SERVICE": ["Where can I catch {X}?", "Where can I catch {X}?"],
 }
+# English takes "the" before these (lower-cased names). Names with their own article (La Rambla) get none.
+THE_NAMES = {"louvre", "eiffel tower", "duomo", "gothic quarter", "navigli", "quartier latin", "arc de triomphe",
+             "champs-élysées", "aerobus", "bus turístic", "rer", "eurostar", "sagrada familia basilica"}
+STATION_WORDS = ("gare", "milano centrale", "barcelona sants", "porta garibaldi", "cadorna", "termini", "sants",
+                 "station", "estació", "stazione")
+AIRPORT_WORDS = ("malpensa", "linate", "el prat", "orly", "orio", "charles de gaulle", "airport", "aeroport")
 STAMP_INPUTS = ["scripts/nlp/nltk_part.py", "scripts/nlp/spacy_part.py", "scripts/nlp/entity_patterns.json",
-                "scripts/data/phrases_seed.json", "scripts/build_nlp.py"]
+                "scripts/data/phrases_seed.json", "scripts/build_nlp.py", "scripts/common.py"]
+STAMP_PACKAGES = ["nltk", "spacy", "en_core_web_sm"]   # version changes invalidate the outputs (R5 #10)
 
 
 # --------------------------------------------------------------------------- pure helpers
@@ -78,9 +90,25 @@ def seed_entries(seeds: list[dict], colls: list[dict]) -> list[dict]:
     return out
 
 
+def ner_subtype(label: str, name: str) -> str:
+    if label == "LANDMARK":
+        return "LANDMARK"
+    low = name.lower()
+    if any(w in low for w in AIRPORT_WORDS):
+        return "AIRPORT"
+    if any(w in low for w in STATION_WORDS):
+        return "STATION"
+    return "SERVICE"
+
+
+def with_determiner(name: str) -> str:
+    return f"the {name}" if name.lower() in THE_NAMES else name
+
+
 def ner_entries(insights_cities: dict, existing: list[dict], mask_lookup: dict[str, bool]) -> list[dict]:
-    """<= 3 templated phrases per city from the top LANDMARK / TRANSPORT entities (spaCy EntityRuler hits)."""
-    texts = " || ".join(e["en"].lower() for e in existing)
+    """<= 3 templated phrases per city from the top LANDMARK / TRANSPORT entities (spaCy EntityRuler hits).
+    mask_lookup maps lower-cased surface AND canonical names to their mask flag; unmasked (generic) names are skipped."""
+    texts = [e["en"].lower() for e in existing]
     used: set[str] = set()
     out = []
     for city in common.CITIES:
@@ -93,9 +121,10 @@ def ner_entries(insights_cities: dict, existing: list[dict], mask_lookup: dict[s
             if len(picked) >= MAX_NER_PER_CITY:
                 break
             name = e["text"]
-            if name.lower() in texts or name.lower() in used or e["count"] <= 0:
+            rx = re.compile(rf"(?<!\w){re.escape(name.lower())}(?!\w)")   # word-boundary duplicate check
+            if any(rx.search(t) for t in texts) or name.lower() in used or e["count"] <= 0:
                 continue
-            if not mask_lookup.get(name.lower(), True):      # skip generic words ("Metro")
+            if mask_lookup.get(name.lower(), True) is False:   # skip generic words ("Metro")
                 continue
             if label == "LANDMARK":
                 if n_lm >= 2:
@@ -103,8 +132,9 @@ def ner_entries(insights_cities: dict, existing: list[dict], mask_lookup: dict[s
                 n_lm += 1
             picked.append((label, e))
         for i, (label, e) in enumerate(picked):
-            tpl = TEMPLATES[label][0 if label == "TRANSPORT" or i == 0 else 1]
-            phrase = tpl.format(X=e["text"])
+            sub = ner_subtype(label, e["text"])
+            tpl = TEMPLATES[sub][0 if label == "TRANSPORT" or i == 0 else 1]
+            phrase = tpl.format(X=with_determiner(e["text"]))
             used.add(e["text"].lower())
             out.append({"category": "directions", "en": phrase, "source": f"ner:{e['text']}",
                         "evidence": {"term": e["text"], "count": int(e["count"]), "city": city}})
@@ -144,13 +174,29 @@ def validate_base(base: dict) -> None:
 # --------------------------------------------------------------------------- stamp
 
 def _stamp(sample_path: Path, seeds_path: Path) -> str:
+    """Hash of every input that can change the outputs; computed once per run (before work starts)."""
     h = hashlib.sha256()
     for rel in STAMP_INPUTS:
         p = ROOT / rel
         h.update(p.read_bytes() if p.exists() else b"-")
+    for sp in sorted((common.SCHEMAS_DIR).glob("*.schema.json")):
+        h.update(sp.read_bytes())
+    for pkg in STAMP_PACKAGES:
+        try:
+            h.update(f"{pkg}=={md.version(pkg)}".encode())
+        except md.PackageNotFoundError:
+            h.update(f"{pkg}==?".encode())
     h.update(sample_path.read_bytes())
     h.update(seeds_path.read_bytes())
     return h.hexdigest()
+
+
+def _svgs_complete(base_path: Path, out_dir: Path) -> bool:
+    """Every phrasebook entry has its svg/pNNN.svg (R5 #10)."""
+    try:
+        return all((out_dir / e["svg"]).exists() for e in read_json(base_path)["entries"])
+    except (KeyError, ValueError, OSError):
+        return False
 
 
 # --------------------------------------------------------------------------- main
@@ -168,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     outs = [args.out / "insights.json", args.out / "gazetteer.json", args.build_dir / "phrasebook_base.json"]
     stamp = _stamp(args.sample, args.seeds)
     if not args.force and args.stamp.exists() and args.stamp.read_text().strip() == stamp \
-            and all(p.exists() for p in outs):
+            and all(p.exists() for p in outs) and _svgs_complete(args.build_dir / "phrasebook_base.json", args.out):
         print("[build_nlp] up to date (stamp match); use --force to rerun")
         return 0
 
@@ -228,8 +274,14 @@ def main(argv: list[str] | None = None) -> int:
     with Timer("phrasebook_base"):
         colls = nltk_part.mine_collocations(reviews)
         seeds = read_json(args.seeds)["phrases"]
-        mask_lookup = {p["pattern"].lower(): bool(p.get("mask", True))
-                       for p in spacy_part.load_patterns() if isinstance(p["pattern"], str)}
+        mask_lookup: dict[str, bool] = {}
+        for p in spacy_part.load_patterns():            # surface AND canonical names (R5 #11); False wins
+            if not isinstance(p["pattern"], str):
+                continue
+            m = bool(p.get("mask", True))
+            for key in (p["pattern"], p.get("canonical")):
+                if key:
+                    mask_lookup[key.lower()] = mask_lookup.get(key.lower(), True) and m
         ents = seed_entries(seeds, colls)
         ents += ner_entries(city_blocks, ents, mask_lookup)
         ents = ents[:MAX_ENTRIES]

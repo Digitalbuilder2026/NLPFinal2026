@@ -43,3 +43,37 @@ def test_main_on_example_sample(tmp_path):
     mt = (out / "insights.json").stat().st_mtime_ns
     assert build_nlp.main(args) == 0
     assert (out / "insights.json").stat().st_mtime_ns == mt
+
+
+def test_ner_templates_grammatical_and_word_boundary():
+    cities = {"Paris": {"spacy": {"landmarks": [{"text": "Louvre", "label": "LANDMARK", "count": 9},
+                                                  {"text": "Notre-Dame", "label": "LANDMARK", "count": 8}],
+                                  "transport": [{"text": "Gare de Lyon", "label": "TRANSPORT", "count": 5}]}},
+              "Barcelona": {"spacy": {"landmarks": [{"text": "Rambla", "label": "LANDMARK", "count": 9}],
+                                      "transport": [{"text": "Aerobus", "label": "TRANSPORT", "count": 4}]}}}
+    existing = [{"en": "Where is the ramblas hotel?"}]       # "Rambla" is NOT a whole word there
+    out = {e["source"]: e["en"] for e in build_nlp.ner_entries(cities, existing, {})}
+    assert out["ner:Louvre"] == "How do I get to the Louvre?"
+    assert out["ner:Notre-Dame"] == "Is Notre-Dame far from here?"
+    assert out["ner:Gare de Lyon"] == "Which metro line goes to Gare de Lyon?"
+    assert out["ner:Rambla"] == "How do I get to Rambla?"
+    assert out["ner:Aerobus"] == "Where can I catch the Aerobus?"
+
+
+def test_ner_mask_false_canonical_skipped():
+    cities = {"Milan": {"spacy": {"landmarks": [{"text": "Duomo", "label": "LANDMARK", "count": 9}], "transport": []}}}
+    assert build_nlp.ner_entries(cities, [], {"duomo": False}) == []
+
+
+def test_stamp_changes_with_inputs_and_svg_check(tmp_path):
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text("1"); b.write_text("2")
+    s1 = build_nlp._stamp(a, b)
+    assert s1 == build_nlp._stamp(a, b)
+    a.write_text("3")
+    assert s1 != build_nlp._stamp(a, b)
+    base = tmp_path / "base.json"
+    base.write_text(json.dumps({"entries": [{"svg": "svg/p001.svg"}]}))
+    assert not build_nlp._svgs_complete(base, tmp_path)
+    (tmp_path / "svg").mkdir(); (tmp_path / "svg/p001.svg").write_text("<svg/>")
+    assert build_nlp._svgs_complete(base, tmp_path)
