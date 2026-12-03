@@ -16,7 +16,7 @@ def test_mask_cases(case):
     assert masked == case["masked"]
     spans = masking.find_entities(case["text"], ENTRIES)
     assert spans == case["entities"]
-    assert [m["text"] for m in mapping] == [e["text"] for e in case["entities"]]
+    assert [m["text"] for m in mapping] == [e["text"] for e in case["entities"] if e["mask"]]
     assert [m["placeholder"] for m in mapping] == [f"XENT{i}X" for i in range(len(mapping))]
 
 

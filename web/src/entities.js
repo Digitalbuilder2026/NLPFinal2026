@@ -51,10 +51,12 @@ export async function loadGazetteer(url = "/data/gazetteer.json") {
 const entriesOf = (g) => (Array.isArray(g) ? g : g?.entries ?? []);
 
 /**
- * Longest-match, case-insensitive, word-boundary, non-overlapping spans (mask !== false only).
+ * Longest-match, case-insensitive, word-boundary, non-overlapping spans over ALL entries. mask:false
+ * entries take part in the matching (they block shorter mask:true entries inside them, e.g. "Park Güell"
+ * vs "Güell") and are returned with mask:false; mask() replaces only the mask:true spans.
  * Offsets (start/end) refer to NFC(text), which may differ in length from the raw input; translator.js
  * returns that NFC text as `sentences[i].source`, so highlight against `source`, not the raw input.
- * @returns {{text:string,label:string,start:number,end:number,canonical?:string}[]} sorted by start
+ * @returns {{text:string,label:string,start:number,end:number,mask:boolean,canonical?:string}[]} sorted by start
  */
 export function findEntities(text, gazetteer) {
   const entries = entriesOf(gazetteer);
@@ -62,7 +64,6 @@ export function findEntities(text, gazetteer) {
   const low = lower(text);
   const cands = []; // [start, end, entryIndex]
   entries.forEach((e, idx) => {
-    if (e.mask === false) return;
     const needle = lower(nfc(e.text ?? ""));
     if (!needle) return;
     const checkLeft = isWord(String.fromCodePoint(needle.codePointAt(0)));
@@ -85,7 +86,7 @@ export function findEntities(text, gazetteer) {
   taken.sort((a, b) => a[0] - b[0]);
   return taken.map(([start, end, idx]) => {
     const e = entries[idx];
-    const item = { text: text.slice(start, end), label: e.label, start, end };
+    const item = { text: text.slice(start, end), label: e.label, start, end, mask: e.mask !== false };
     if (e.canonical) item.canonical = e.canonical;
     return item;
   });
@@ -94,7 +95,7 @@ export function findEntities(text, gazetteer) {
 /** Replace entities by XENT{n}X. @returns {{masked:string, mapping:{placeholder:string,text:string,label:string}[]}} */
 export function mask(text, gazetteer) {
   text = nfc(text);
-  const spans = findEntities(text, gazetteer);
+  const spans = findEntities(text, gazetteer).filter((s) => s.mask);
   let masked = "";
   let last = 0;
   const mapping = spans.map((s, n) => {

@@ -30,7 +30,7 @@
   {
    "text": "Park Güell",
    "label": "LANDMARK",
-   "mask": true
+   "mask": false
   },
   {
    "text": "Champs-Élysées",
@@ -126,6 +126,31 @@
    "text": "Königstraße",
    "label": "LANDMARK",
    "mask": true
+  },
+  {
+   "text": "Güell",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Barceló Raval",
+   "label": "HOTEL",
+   "mask": false
+  },
+  {
+   "text": "Barceló",
+   "label": "BRAND",
+   "mask": true
+  },
+  {
+   "text": "Museo d'Orsay",
+   "label": "LANDMARK",
+   "mask": false
+  },
+  {
+   "text": "Orsay",
+   "label": "LANDMARK",
+   "mask": true
   }
  ],
  "mask_cases": [
@@ -138,7 +163,8 @@
      "text": "Musée d’Orsay",
      "label": "LANDMARK",
      "start": 12,
-     "end": 25
+     "end": 25,
+     "mask": true
     }
    ]
   },
@@ -151,7 +177,8 @@
      "text": "Gare d’Austerlitz",
      "label": "TRANSPORT",
      "start": 13,
-     "end": 30
+     "end": 30,
+     "mask": true
     }
    ]
   },
@@ -164,7 +191,8 @@
      "text": "Musée d'Orsay",
      "label": "LANDMARK",
      "start": 12,
-     "end": 25
+     "end": 25,
+     "mask": true
     }
    ]
   },
@@ -177,7 +205,8 @@
      "text": "Sagrada Familia",
      "label": "LANDMARK",
      "start": 13,
-     "end": 28
+     "end": 28,
+     "mask": true
     }
    ]
   },
@@ -191,7 +220,8 @@
      "label": "LANDMARK",
      "start": 11,
      "end": 26,
-     "canonical": "Sagrada Familia"
+     "canonical": "Sagrada Familia",
+     "mask": true
     }
    ]
   },
@@ -204,13 +234,15 @@
      "text": "Champs-Élysées",
      "label": "LANDMARK",
      "start": 20,
-     "end": 34
+     "end": 34,
+     "mask": true
     },
     {
      "text": "Eiffel Tower",
      "label": "LANDMARK",
      "start": 42,
-     "end": 54
+     "end": 54,
+     "mask": true
     }
    ]
   },
@@ -223,20 +255,22 @@
      "text": "Plaça Catalunya",
      "label": "LANDMARK",
      "start": 11,
-     "end": 26
+     "end": 26,
+     "mask": true
     }
    ]
   },
   {
-   "name": "umlaut",
+   "name": "umlaut in a mask:false entry stays text but is returned",
    "text": "We loved Park Güell.",
-   "masked": "We loved XENT0X.",
+   "masked": "We loved Park Güell.",
    "entities": [
     {
      "text": "Park Güell",
      "label": "LANDMARK",
      "start": 9,
-     "end": 19
+     "end": 19,
+     "mask": false
     }
    ]
   },
@@ -249,7 +283,8 @@
      "text": "Plaça Catalunya",
      "label": "LANDMARK",
      "start": 11,
-     "end": 26
+     "end": 26,
+     "mask": true
     }
    ]
   },
@@ -262,7 +297,8 @@
      "text": "La Rambla",
      "label": "LANDMARK",
      "start": 11,
-     "end": 20
+     "end": 20,
+     "mask": true
     }
    ]
   },
@@ -275,7 +311,8 @@
      "text": "Rambla",
      "label": "LANDMARK",
      "start": 10,
-     "end": 16
+     "end": 16,
+     "mask": true
     }
    ]
   },
@@ -288,7 +325,8 @@
      "text": "NH",
      "label": "BRAND",
      "start": 19,
-     "end": 21
+     "end": 21,
+     "mask": true
     }
    ]
   },
@@ -307,13 +345,15 @@
      "text": "NH Collection",
      "label": "BRAND",
      "start": 9,
-     "end": 22
+     "end": 22,
+     "mask": true
     },
     {
      "text": "Barcelona",
      "label": "GPE",
      "start": 23,
-     "end": 32
+     "end": 32,
+     "mask": true
     }
    ]
   },
@@ -326,26 +366,36 @@
      "text": "HILTON",
      "label": "BRAND",
      "start": 16,
-     "end": 22
+     "end": 22,
+     "mask": true
     },
     {
      "text": "duomo",
      "label": "LANDMARK",
      "start": 32,
-     "end": 37
+     "end": 37,
+     "mask": true
     }
    ]
   },
   {
-   "name": "mask:false entries are ignored",
+   "name": "mask:false entry is returned but not replaced",
    "text": "Take the Metro to Milano Centrale.",
    "masked": "Take the Metro to XENT0X.",
    "entities": [
     {
+     "text": "Metro",
+     "label": "TRANSPORT",
+     "start": 9,
+     "end": 14,
+     "mask": false
+    },
+    {
      "text": "Milano Centrale",
      "label": "TRANSPORT",
      "start": 18,
-     "end": 33
+     "end": 33,
+     "mask": true
     }
    ]
   },
@@ -364,13 +414,15 @@
      "text": "Hilton",
      "label": "BRAND",
      "start": 0,
-     "end": 6
+     "end": 6,
+     "mask": true
     },
     {
      "text": "Hilton",
      "label": "BRAND",
      "start": 19,
-     "end": 25
+     "end": 25,
+     "mask": true
     }
    ]
   },
@@ -383,13 +435,15 @@
      "text": "Hilton",
      "label": "BRAND",
      "start": 16,
-     "end": 22
+     "end": 22,
+     "mask": true
     },
     {
      "text": "Gare de Lyon",
      "label": "TRANSPORT",
      "start": 39,
-     "end": 51
+     "end": 51,
+     "mask": true
     }
    ]
   },
@@ -402,13 +456,15 @@
      "text": "Duomo",
      "label": "LANDMARK",
      "start": 3,
-     "end": 8
+     "end": 8,
+     "mask": true
     },
     {
      "text": "Galleria Vittorio Emanuele II",
      "label": "LANDMARK",
      "start": 23,
-     "end": 52
+     "end": 52,
+     "mask": true
     }
    ]
   },
@@ -421,13 +477,15 @@
      "text": "Duomo",
      "label": "LANDMARK",
      "start": 1,
-     "end": 6
+     "end": 6,
+     "mask": true
     },
     {
      "text": "Hilton",
      "label": "BRAND",
      "start": 9,
-     "end": 15
+     "end": 15,
+     "mask": true
     }
    ]
   },
@@ -440,13 +498,15 @@
      "text": "Musée d‘Orsay",
      "label": "LANDMARK",
      "start": 0,
-     "end": 13
+     "end": 13,
+     "mask": true
     },
     {
      "text": "Gare dʼAusterlitz",
      "label": "TRANSPORT",
      "start": 17,
-     "end": 34
+     "end": 34,
+     "mask": true
     }
    ]
   },
@@ -459,7 +519,8 @@
      "text": "Gare de Lyon",
      "label": "TRANSPORT",
      "start": 0,
-     "end": 12
+     "end": 12,
+     "mask": true
     }
    ]
   },
@@ -472,7 +533,8 @@
      "text": "Milano Centrale",
      "label": "TRANSPORT",
      "start": 0,
-     "end": 15
+     "end": 15,
+     "mask": true
     }
    ]
   },
@@ -485,7 +547,8 @@
      "text": "Hilton",
      "label": "BRAND",
      "start": 17,
-     "end": 23
+     "end": 23,
+     "mask": true
     }
    ]
   },
@@ -498,7 +561,8 @@
      "text": "Louvre",
      "label": "LANDMARK",
      "start": 8,
-     "end": 14
+     "end": 14,
+     "mask": true
     }
    ]
   },
@@ -511,7 +575,8 @@
      "text": "Italo",
      "label": "TRANSPORT",
      "start": 3,
-     "end": 8
+     "end": 8,
+     "mask": true
     }
    ]
   },
@@ -524,7 +589,8 @@
      "text": "Hilton",
      "label": "BRAND",
      "start": 0,
-     "end": 6
+     "end": 6,
+     "mask": true
     }
    ]
   },
@@ -537,7 +603,8 @@
      "text": "Hilton",
      "label": "BRAND",
      "start": 0,
-     "end": 6
+     "end": 6,
+     "mask": true
     }
    ]
   },
@@ -550,7 +617,8 @@
      "text": "Hotel St.",
      "label": "BRAND",
      "start": 8,
-     "end": 17
+     "end": 17,
+     "mask": true
     }
    ]
   },
@@ -563,7 +631,8 @@
      "text": "İstanbul",
      "label": "GPE",
      "start": 6,
-     "end": 14
+     "end": 14,
+     "mask": true
     }
    ]
   },
@@ -582,20 +651,134 @@
      "text": "Königstraße",
      "label": "LANDMARK",
      "start": 4,
-     "end": 15
+     "end": 15,
+     "mask": true
     }
    ]
   },
   {
    "name": "NFC length change: offsets refer to NFC text",
    "text": "Café at Park Güell.",
-   "masked": "Café at XENT0X.",
+   "masked": "Café at Park Güell.",
    "entities": [
     {
      "text": "Park Güell",
      "label": "LANDMARK",
      "start": 8,
-     "end": 18
+     "end": 18,
+     "mask": false
+    }
+   ]
+  },
+  {
+   "name": "mask:false Park Güell blocks shorter masked Güell",
+   "text": "We loved Park Güell.",
+   "masked": "We loved Park Güell.",
+   "entities": [
+    {
+     "text": "Park Güell",
+     "label": "LANDMARK",
+     "start": 9,
+     "end": 19,
+     "mask": false
+    }
+   ]
+  },
+  {
+   "name": "Güell alone is masked",
+   "text": "Take me to Güell.",
+   "masked": "Take me to XENT0X.",
+   "entities": [
+    {
+     "text": "Güell",
+     "label": "LANDMARK",
+     "start": 11,
+     "end": 16,
+     "mask": true
+    }
+   ]
+  },
+  {
+   "name": "mask:false Barceló Raval blocks shorter masked Barceló",
+   "text": "We stayed at the Barceló Raval hotel.",
+   "masked": "We stayed at the Barceló Raval hotel.",
+   "entities": [
+    {
+     "text": "Barceló Raval",
+     "label": "HOTEL",
+     "start": 17,
+     "end": 30,
+     "mask": false
+    }
+   ]
+  },
+  {
+   "name": "Barceló alone is masked next to a mask:false hotel",
+   "text": "Barceló and Barceló Raval.",
+   "masked": "XENT0X and Barceló Raval.",
+   "entities": [
+    {
+     "text": "Barceló",
+     "label": "BRAND",
+     "start": 0,
+     "end": 7,
+     "mask": true
+    },
+    {
+     "text": "Barceló Raval",
+     "label": "HOTEL",
+     "start": 12,
+     "end": 25,
+     "mask": false
+    }
+   ]
+  },
+  {
+   "name": "mask:false Museo d'Orsay blocks shorter masked Orsay",
+   "text": "Visitamos el Museo d'Orsay ayer.",
+   "masked": "Visitamos el Museo d'Orsay ayer.",
+   "entities": [
+    {
+     "text": "Museo d'Orsay",
+     "label": "LANDMARK",
+     "start": 13,
+     "end": 26,
+     "mask": false
+    }
+   ]
+  },
+  {
+   "name": "mask:false spans do not consume placeholder numbers",
+   "text": "Metro to Hilton, then Park Güell, then Hilton.",
+   "masked": "Metro to XENT0X, then Park Güell, then XENT1X.",
+   "entities": [
+    {
+     "text": "Metro",
+     "label": "TRANSPORT",
+     "start": 0,
+     "end": 5,
+     "mask": false
+    },
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 9,
+     "end": 15,
+     "mask": true
+    },
+    {
+     "text": "Park Güell",
+     "label": "LANDMARK",
+     "start": 22,
+     "end": 32,
+     "mask": false
+    },
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 39,
+     "end": 45,
+     "mask": true
     }
    ]
   }

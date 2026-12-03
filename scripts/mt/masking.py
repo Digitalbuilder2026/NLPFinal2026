@@ -5,8 +5,8 @@ scripts/mt/masking_cases.json (tests/test_masking.py and web/scripts/test-entiti
 
 Algorithm
 1. NFC-normalize the text (offsets returned refer to the NFC text).
-2. For every gazetteer entry with mask == true (missing flag counts as true), find all occurrences of
-   its NFC, lower-cased text. Lower-casing is per character and keeps the string length, so offsets
+2. For EVERY gazetteer entry, including mask == false ones (a missing flag counts as true), find all
+   occurrences of its NFC, lower-cased text. Lower-casing is per character and keeps the string length, so offsets
    stay valid. An occurrence counts only on Unicode word boundaries: the neighbouring character
    (if any) must not be a letter, number or combining mark (categories L*, N*, M*), checked only on
    edges where the entry itself starts/ends with such a character.
@@ -54,17 +54,15 @@ def _is_word(c: str) -> bool:
 
 
 def find_entities(text: str, entries: list[dict]) -> list[dict]:
-    """Longest-match, case-insensitive, word-boundary, non-overlapping entity spans (mask==true only).
+    """Longest-match, case-insensitive, word-boundary, non-overlapping entity spans over ALL entries.
 
-    Returns [{"text" (as written in the NFC-normalized input), "label", "start", "end", "canonical"?}]
+    Returns [{"text" (as written in the NFC-normalized input), "label", "start", "end", "mask", "canonical"?}]
     sorted by start. start/end are offsets into NFC(text), NOT necessarily into the raw input.
     """
     text = _nfc(text)
     low = _lower(text)
     cands: list[tuple[int, int, int]] = []  # (start, end, entry_index)
     for idx, e in enumerate(entries):
-        if e.get("mask", True) is False:
-            continue
         needle = _lower(_nfc(e["text"]))
         if not needle:
             continue
@@ -90,7 +88,8 @@ def find_entities(text: str, entries: list[dict]) -> list[dict]:
     out = []
     for start, end, idx in taken:
         e = entries[idx]
-        item = {"text": text[start:end], "label": e.get("label"), "start": start, "end": end}
+        item = {"text": text[start:end], "label": e.get("label"), "start": start, "end": end,
+                "mask": e.get("mask", True) is not False}
         if e.get("canonical"):
             item["canonical"] = e["canonical"]
         out.append(item)
@@ -100,7 +99,7 @@ def find_entities(text: str, entries: list[dict]) -> list[dict]:
 def mask(text: str, entries: list[dict]) -> tuple[str, list[dict]]:
     """Replace entities by XENT{n}X. Returns (masked_text, [{"placeholder","text","label"}])."""
     text = _nfc(text)
-    spans = find_entities(text, entries)
+    spans = [s for s in find_entities(text, entries) if s["mask"]]
     parts, mapping, last = [], [], 0
     for n, s in enumerate(spans):
         ph = f"XENT{n}X"

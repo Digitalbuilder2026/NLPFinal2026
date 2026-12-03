@@ -25,7 +25,7 @@ for (const c of cases.mask_cases) {
     const { masked, mapping } = mask(c.text, cases.entries);
     deepStrictEqual(masked, c.masked);
     deepStrictEqual(findEntities(c.text, cases.entries), c.entities);
-    deepStrictEqual(mapping.map((m) => m.text), c.entities.map((e) => e.text));
+    deepStrictEqual(mapping.map((m) => m.text), c.entities.filter((e) => e.mask).map((e) => e.text));
     deepStrictEqual(mapping.map((m) => m.placeholder), mapping.map((_, i) => `XENT${i}X`));
   });
 }
