@@ -58,7 +58,78 @@ GENERIC_NER = {
     "the", "it", "we", "i", "us", "uk", "eu", "ok", "n/a", "na", "ac", "a/c", "b&b", "pm", "am",
     "reception", "lobby", "bar", "restaurant", "check", "taxi", "bus", "train", "tram", "english",
     "don", "couldn", "didn", "wasn", "isn", "doesn", "wouldn", "shouldn", "aren", "weren", "hasn", "haven",
+    "wireless", "dome", "gm", "xl", "tlc", "cnn", "agatha",
 }
+NER_ORG_MIN_LEN = 4          # statistical ORG/FAC strings shorter than this are acronym noise (XL, GM, TLC)
+NER_ORG_MIN_COUNT = 5
+
+# --- HOTEL names from the dataset (W2b: R4 #3/#4, R5 #1/#2) ---------------------------------------
+# The upstream parquet lost non-ASCII letters ("H tel", "Op ra").  Repair the frequent ones; drop any name that
+# still contains a lowercase fragment token (a lowercase word that is not a function word).
+MOJIBAKE_REPAIRS = [
+    (re.compile(r"\bH tel\b"), "H\u00f4tel"),
+    (re.compile(r"\b[E\u00c9]?lys es\b"), "\u00c9lys\u00e9es"),
+    (re.compile(r"\b[E\u00c9]?lys e\b"), "\u00c9lys\u00e9e"),
+    (re.compile(r"\bOp ra\b"), "Op\u00e9ra"),
+    (re.compile(r"\bVend me\b"), "Vend\u00f4me"),
+    (re.compile(r"\bTrocad ro\b"), "Trocad\u00e9ro"),
+    (re.compile(r"\bOrl ans\b"), "Orl\u00e9ans"),
+    (re.compile(r"\bLi ge\b"), "Li\u00e8ge"),
+    (re.compile(r"\bGr cia\b"), "Gr\u00e0cia"),
+    (re.compile(r"\bCol n\b"), "Col\u00f3n"),
+]
+HOTEL_FUNCTION_WORDS = {
+    "de", "du", "la", "le", "les", "des", "et", "by", "a", "el", "al", "di", "da", "of", "the", "and", "in", "on",
+    "y", "del", "der", "von", "am", "an", "at", "dei", "delle", "della", "ex", "sur", "sous", "aux", "au", "en",
+    "d", "l", "s", "i", "e", "i", "con", "para", "il", "lo", "un", "una", "sul", "alla", "al", "dos", "las", "los",
+}
+# Words that make a hotel name generic ("Vice Versa", "Grand Hotel"): all-generic names are highlight-only.
+HOTEL_COMMON_WORDS = {
+    "hotel", "h\u00f4tel", "hostel", "hostal", "hotels", "hoteles", "spa", "inn", "suites", "suite", "apartments",
+    "apartment", "apartamentos", "residence", "r\u00e9sidence", "central", "grand", "royal", "palace", "plaza", "park",
+    "city", "center", "centre", "best", "one", "two", "three", "six", "uno", "duo", "sky", "hub", "bar", "vice",
+    "versa", "boutique", "design", "luxury", "resort", "bed", "breakfast", "rooms", "room", "club", "house",
+    "home", "star", "stars", "new", "old", "blue", "red", "green", "white", "black", "gold",
+    "golden", "silver", "paris", "barcelona", "milan", "milano", "barcelona\u2019s", "europe", "european",
+    "est", "nord", "sud", "ouest", "norte", "sur", "este", "oeste", "nuevo", "nouveau", "nova", "mar", "sea",
+}
+HOTEL_MIN_CHARS = 4
+HOTEL_MASK_MIN_COUNT = 3     # single-token names need this many reviews to be masked
+
+
+def repair_hotel_name(name: str) -> str | None:
+    """Repair accent-dropped dataset names (``H tel`` -> ``H\u00f4tel``); None if a fragment remains (drop it)."""
+    name = _WS.sub(" ", name).strip()
+    for rx, rep in MOJIBAKE_REPAIRS:
+        name = rx.sub(rep, name)
+    for tok in name.split():
+        if tok.isalpha() and tok.islower() and tok not in HOTEL_FUNCTION_WORDS:
+            return None
+    return name
+
+
+def _informative_tokens(name: str) -> list[str]:
+    toks = re.findall(r"[^\W_]+(?:['\u2019-][^\W_]+)*", name, flags=re.UNICODE)
+    return [t for t in toks if len(t) >= 2 and t.lower() not in HOTEL_FUNCTION_WORDS]
+
+
+def hotel_entry_ok(name: str, count: int, lowercase_seen: Counter | None = None) -> tuple[bool, bool]:
+    """(keep, mask) for one dataset hotel name.
+
+    keep=False: too short / no informative token (``Le A``).  mask=False (highlight only): only common words
+    (``Vice Versa``, ``Grand Hotel``), or a single token seen in fewer than HOTEL_MASK_MIN_COUNT reviews.
+    """
+    toks = _informative_tokens(name)
+    if len(name) < HOTEL_MIN_CHARS or not toks:
+        return False, False
+    lc = lowercase_seen or {}
+    common = all(t.lower() in HOTEL_COMMON_WORDS or lc.get(t.lower(), 0) >= COMMON_WORD_MIN_LOWERCASE
+                 for t in toks)
+    if common:
+        return True, False
+    if len(toks) < 2 and count < HOTEL_MASK_MIN_COUNT:
+        return True, False
+    return True, True
 # A statistical-NER string is a capitalised common word ("Location", "Rooms", "Nice") when its tokens
 # also occur in lowercase this many times in the same corpus.
 COMMON_WORD_MIN_LOWERCASE = 3
@@ -342,8 +413,9 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
 
     # 1. ruler: every pattern, count = hits of that surface form (summed over cities)
     hits: Counter = Counter()
+    pattern_keys = {(p["pattern"].lower(), p["label"]) for p in load_patterns() if isinstance(p["pattern"], str)}
     for (text, label, _city), n in entity_counts.items():
-        if label in RULER_LABELS:
+        if label in RULER_LABELS or (text.lower(), label) in pattern_keys:   # incl. GPE exonym patterns
             hits[(text.lower(), label)] += n
     for p in load_patterns():
         if not isinstance(p["pattern"], str):
@@ -366,17 +438,23 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
     # 2. dataset hotel names
     hotel_counts: Counter = Counter()
     hotel_city: dict[str, Counter] = defaultdict(Counter)
+    lowercase_seen: Counter = Counter()
     for r in reviews:
-        name = _WS.sub(" ", (r.get("hotel_name") or "")).strip()
-        if 2 <= len(name) <= 80:
+        for key in ("positive_text", "negative_text"):
+            lowercase_seen.update(w for w in re.findall(r"[^\W\d_]+", r.get(key) or "") if w.islower())
+        name = repair_hotel_name(r.get("hotel_name") or "")        # None = unrecoverable mojibake -> drop
+        if name and 2 <= len(name) <= 80:
             hotel_counts[name] += 1
             hotel_city[name][r["city"]] += 1
     for name, n in hotel_counts.items():
         key = name.lower()
         if key in by_lower:
             continue
+        keep, do_mask = hotel_entry_ok(name, n, lowercase_seen)
+        if not keep:
+            continue
         by_lower[key] = {"text": name, "label": "HOTEL", "city": hotel_city[name].most_common(1)[0][0],
-                         "count": n, "source": "dataset", "mask": True}
+                         "count": n, "source": "dataset", "mask": do_mask}
 
     # 3. statistical NER
     agg: dict[tuple, Counter] = defaultdict(Counter)                # (lower, label) -> Counter(city)
@@ -393,8 +471,11 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
         text = disp[(key, label)].most_common(1)[0][0]
         if not _ner_ok(text):
             continue
+        if label in ("ORG", "FAC") and (len(text) < NER_ORG_MIN_LEN or total < max(min_ner_count, NER_ORG_MIN_COUNT)):
+            continue
+        # R5 #3: statistical NER is never trusted to freeze a string (small sm models are noisy): highlight only.
         by_lower[key] = {"text": text, "label": label, "city": cc.most_common(1)[0][0], "count": total,
-                         "source": "ner", "mask": label not in NO_MASK_NER_LABELS}
+                         "source": "ner", "mask": False}
 
     entries = sorted(by_lower.values(), key=lambda e: (-len(e["text"]), -e["count"], e["text"].lower()))
     if len(entries) > 5000:                                          # schema maxItems; drop weakest ner first
@@ -406,9 +487,11 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
 
 # --------------------------------------------------------------------------- phrases, svg, lexicon
 
-def phrase_info(nlp, text: str) -> dict:
-    """{"lemmas": [lowercase, no punctuation], "noun_chunks": [chunk text]} for one short phrase."""
-    doc = nlp(text)
+def phrase_info(nlp, text: str, doc=None) -> dict:
+    """{"lemmas": [lowercase, no punctuation], "noun_chunks": [chunk text]} for one short phrase.
+
+    Pass an already parsed ``doc`` to avoid parsing the same phrase twice (R5 #13)."""
+    doc = doc if doc is not None else nlp(text)
     lemmas = [t.lemma_.lower() for t in doc if not (t.is_punct or t.is_space)]
     try:
         chunks = [c.text for c in doc.noun_chunks]
@@ -417,12 +500,12 @@ def phrase_info(nlp, text: str) -> dict:
     return {"lemmas": lemmas, "noun_chunks": chunks}
 
 
-def dep_svg(nlp, text: str) -> str:
+def dep_svg(nlp, text: str, doc=None) -> str:
     """Standalone dependency-parse SVG (displaCy, compact).  Contains xmlns, so it works inside <img>.
 
     https://spacy.io/usage/visualizers#dep  (never displacy.serve in the build)
     """
-    doc = nlp(text)
+    doc = doc if doc is not None else nlp(text)
     svg = displacy.render(doc, style="dep", jupyter=False,
                           options={"compact": True, "bg": "#ffffff", "color": "#1f2933", "font": "Arial"})
     return svg.strip()

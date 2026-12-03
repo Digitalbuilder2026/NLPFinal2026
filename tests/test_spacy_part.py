@@ -131,3 +131,107 @@ def test_ruler_other_languages():
     fr = sp.load("fr")
     doc = fr("Nous avons visité la Tour Eiffel puis la Gare du Nord.")
     assert {e.label_ for e in doc.ents} >= {"LANDMARK", "TRANSPORT"}
+
+
+# ----------------------------------------------------------------- W2b review fixes (R4 #1-#9, R5 #1-#3, #13)
+
+def _pat(text):
+    return {p["pattern"]: p for p in sp.load_patterns()}[text]
+
+
+def _entries_for(reviews=(), counts=None):
+    return sp.build_gazetteer_entries(counts or {}, list(reviews), min_ner_count=3)
+
+
+def _hotel_reviews(names, n=1):
+    return [{"city": "Paris", "hotel_name": nm, "positive_text": "", "negative_text": ""}
+            for nm in names for _ in range(n)]
+
+
+def test_la_scala_bare_not_masked_but_teatro_alla_scala_kept():            # R4 #1
+    from scripts.mt import masking
+    pats = {p["pattern"].lower() for p in sp.load_patterns()}
+    assert "la scala" not in pats and "teatro alla scala" in pats
+    entries = _entries_for()
+    assert masking.find_entities("La scala era ripida", entries) == []
+    assert _pat("Monumentale")["mask"] is False
+
+
+def test_descriptive_names_highlight_only_cores_masked():                  # R4 #2 / R5 #4
+    for name in ["Eiffel Tower", "Barcelona Airport", "Gothic Quarter", "Milan Cathedral", "Luxembourg Gardens",
+                 "Sforza Castle", "Boqueria Market", "Teatro alla Scala", "Magic Fountain", "Vertical Forest",
+                 "Last Supper", "Barcelona Metro", "Port Vell", "Paris Opera", "Tour Eiffel", "Torre Eiffel",
+                 "Aeropuerto de Barcelona", "Cimitero Monumentale", "Louvre Museum"]:
+        assert _pat(name)["mask"] is False, name
+    for core in ["Eiffel", "Sforza", "Louvre", "Malpensa", "Charles de Gaulle", "Sagrada Familia", "Güell"]:
+        assert _pat(core)["mask"] is True, core
+    assert _pat("Musée d'Orsay")["mask"] is True            # used verbatim in English
+    from scripts.mt import masking
+    out, _ = masking.mask("We saw the Eiffel Tower and Sforza Castle.", _entries_for())
+    assert out == "We saw the XENT0X Tower and XENT1X Castle."
+
+
+def test_ambiguous_names_not_masked():                                      # R4 #9 / R5 #2
+    for name in ["Hotel Una", "Bastille", "Campanile", "Adagio", "Mercure", "Ibis", "Pullman", "Italo", "Seine"]:
+        assert _pat(name)["mask"] is False, name
+    assert _pat("Ibis Styles")["mask"] is True
+
+
+def test_brand_canonical_variants_only():                                   # R4 #8
+    assert _pat("Hilton Garden Inn")["canonical"] == "Hilton Garden Inn"
+    assert _pat("DoubleTree by Hilton")["canonical"] == "DoubleTree by Hilton"
+    assert _pat("Hilton Hotels")["canonical"] == "Hilton"
+    assert _pat("Melia")["canonical"] == "Meliá" == _pat("Hotel Meliá")["canonical"]
+    assert _pat("NH Collection")["canonical"] == "NH Collection"
+
+
+def test_added_variants_and_exonyms():                                      # R4 #7
+    for name in ["Charles-de-Gaulle", "Plaza Cataluña", "Picasso Museum", "Museu Picasso", "Museo Picasso",
+                 "Musée Picasso", "Milán", "Parigi", "Cataluña"]:
+        _pat(name)
+    assert _pat("Parigi")["mask"] is False and _pat("Picasso Museum")["mask"] is False
+    assert _pat("Charles-de-Gaulle")["mask"] is True
+
+
+def test_ruler_ignores_italian_stairs():
+    it = sp.load("it")
+    assert [e for e in it("La scala era ripida").ents if e.label_ in sp.RULER_LABELS] == []
+    assert [e.text for e in it("Siamo andati al Teatro alla Scala").ents if e.label_ == "LANDMARK"] == ["Teatro alla Scala"]
+
+
+def test_hotel_mojibake_repair_and_drop():                                  # R4 #3 / R5 #1
+    assert sp.repair_hotel_name("H tel Balzac") == "Hôtel Balzac"
+    assert sp.repair_hotel_name("Amarante Champs Elys es") == "Amarante Champs Élysées"
+    assert sp.repair_hotel_name("Best Western Premier Op ra Opal") == "Best Western Premier Opéra Opal"
+    assert sp.repair_hotel_name("H tel De Vend me") == "Hôtel De Vendôme"
+    assert sp.repair_hotel_name("Hotel Trocad ro") is None or "Trocadéro" in sp.repair_hotel_name("Hotel Trocad ro")
+    assert sp.repair_hotel_name("Zzz Xyz tico") is None            # unknown fragment -> drop
+    by = {e["text"]: e for e in _entries_for(_hotel_reviews(["H tel Balzac", "Hotel Zorro Qux", "Foo Bar mbit"], 3))}
+    assert "Hôtel Balzac" in by and by["Hôtel Balzac"]["mask"] is True
+    assert not any(" tel" in t or "mbit" in t for t in by)
+
+
+def test_hotel_filters():                                                   # R4 #4 / R5 #2
+    by = {e["text"]: e for e in _entries_for(_hotel_reviews(["Le A", "Vice Versa", "Grand Hotel", "Zorbax",
+                                                            "Hotel Arts Barcelona"]))}
+    assert "Le A" not in by                                       # no informative token
+    assert by["Vice Versa"]["mask"] is False and by["Grand Hotel"]["mask"] is False
+    assert by["Zorbax"]["mask"] is False                          # single token, count 1 < 3
+    assert by["Hotel Arts Barcelona"]["mask"] is True
+    by3 = {e["text"]: e for e in _entries_for(_hotel_reviews(["Zorbax"], 3))}
+    assert by3["Zorbax"]["mask"] is True
+
+
+def test_ner_entries_highlight_only_and_org_filters():                      # R4 #5 / R5 #3
+    counts = {("Zorbax Tower", "ORG", "Paris"): 9, ("XL", "ORG", "Paris"): 20, ("Wireless", "ORG", "Paris"): 20,
+              ("Agat", "ORG", "Paris"): 3, ("Lisbon", "GPE", "Paris"): 9, ("Quuxville Hall", "FAC", "Paris"): 7}
+    by = {e["text"]: e for e in _entries_for(counts=counts)}
+    assert by["Zorbax Tower"]["mask"] is False and by["Quuxville Hall"]["mask"] is False
+    assert by["Lisbon"]["mask"] is False
+    assert "XL" not in by and "Wireless" not in by and "Agat" not in by
+
+
+def test_phrase_info_and_svg_accept_parsed_doc(nlp):                        # R5 #13
+    doc = nlp("Where is the train station?")
+    assert sp.phrase_info(nlp, "", doc=doc) == sp.phrase_info(nlp, "Where is the train station?")
+    assert sp.dep_svg(nlp, "", doc=doc).startswith("<svg")
