@@ -150,14 +150,15 @@ def assemble_base(entries: list[dict], nlp, svg_dir: Path | None, spacy_part) ->
             old.unlink()
     for i, e in enumerate(entries[:MAX_ENTRIES], start=1):
         pid = f"p{i:03d}"
-        info = spacy_part.phrase_info(nlp, e["en"])
+        doc = nlp(e["en"])                       # parse once, reuse for lemmas/chunks and the SVG (R5 #13)
+        info = spacy_part.phrase_info(nlp, e["en"], doc=doc)
         item = {"id": pid, "category": e["category"], "en": e["en"],
                 "lemmas": info["lemmas"] or [e["en"].lower()], "noun_chunks": info["noun_chunks"],
                 "svg": f"svg/{pid}.svg", "source": e["source"]}
         if "evidence" in e:
             item["evidence"] = e["evidence"]
         if svg_dir is not None:
-            (svg_dir / f"{pid}.svg").write_text(spacy_part.dep_svg(nlp, e["en"]), encoding="utf-8")
+            (svg_dir / f"{pid}.svg").write_text(spacy_part.dep_svg(nlp, e["en"], doc=doc), encoding="utf-8")
         final.append(item)
     return final
 
