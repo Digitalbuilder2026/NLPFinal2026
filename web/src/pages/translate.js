@@ -25,7 +25,10 @@ let nlpWarm = null; // shared init promise so idle warm-up and the click do not 
 function highlight(output, entities) {
   const cands = new Map();
   for (const e of entities || []) {
-    for (const s of [e.canonical, e.text]) if (s && s.length > 1) cands.set(s.toLowerCase(), e.label || "ENTITY");
+    for (const s of [e.canonical, e.text]) if (s && s.length > 1) {
+      const k = s.toLowerCase();
+      if (!cands.get(k)?.mask) cands.set(k, { label: e.label || "ENTITY", mask: e.mask !== false });
+    }
   }
   if (!cands.size) return [output];
   const keys = [...cands.keys()].sort((a, b) => b.length - a.length);
@@ -37,7 +40,7 @@ function highlight(output, entities) {
       const i = lower.indexOf(k, from);
       if (i < 0) break;
       const end = i + k.length;
-      if (!spans.some((s) => i < s.end && end > s.start)) spans.push({ start: i, end, label: cands.get(k) });
+      if (!spans.some((s) => i < s.end && end > s.start)) spans.push({ start: i, end, ...cands.get(k) });
       from = end;
     }
   }
@@ -46,7 +49,7 @@ function highlight(output, entities) {
   let pos = 0;
   for (const s of spans) {
     out.push(output.slice(pos, s.start));
-    out.push(h("mark", { class: "entity", testid: "entity-highlight", "data-label": s.label, title: `Protected entity (${s.label}): kept as written` }, output.slice(s.start, s.end)));
+    out.push(h("mark", { class: s.mask ? "entity" : "entity entity-free", testid: "entity-highlight", "data-label": s.label, title: s.mask ? `Protected entity (${s.label}): kept as written` : `Recognized entity (${s.label}; not protected, translated normally)` }, output.slice(s.start, s.end)));
     pos = s.end;
   }
   out.push(output.slice(pos));
