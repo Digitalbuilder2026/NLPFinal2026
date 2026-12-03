@@ -102,7 +102,7 @@ netlify.toml
     npm --prefix web ci && npm --prefix web run build
   """
   publish = "web/dist"
-  environment = { PYTHON_VERSION = "3.12", NODE_VERSION = "20" }
+  environment = { PYTHON_VERSION = "3.12", NODE_VERSION = "22" }
 
 [[headers]]
   for = "/models/*"

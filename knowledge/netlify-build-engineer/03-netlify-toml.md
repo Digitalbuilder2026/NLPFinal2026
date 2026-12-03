@@ -27,4 +27,4 @@
     Cache-Control = "public, max-age=31536000, immutable"
 ```
 - Prefer a `scripts/netlify_build.sh` with `set -euo pipefail` and per-stage timing over a long one-line `command`.
-- Doc 07's sketch uses `NODE_VERSION = "20"`; Node 20 is end-of-life in 2026, so propose 22 (or the current LTS) to the orchestrator.
+- Node is pinned to **22** in two places: `.nvmrc` in the repo root (read by Netlify now) and `NODE_VERSION = "22"` in the doc 07 `netlify.toml` sketch. Keep them the same; an env var or file overrides the Netlify UI setting.
