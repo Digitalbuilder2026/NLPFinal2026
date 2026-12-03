@@ -148,7 +148,17 @@ if [[ $SKIP_PYTHON -eq 0 ]]; then
   run_step contract_tests       "$PY" -m pytest tests/test_contracts.py -q -m "not slow"
 fi
 
-run_step npm_ci     npm --prefix web ci
+npm_ci_cached() {  # skip `npm ci` when web/node_modules was installed from the same package-lock.json (+ Node major)
+  local stamp="$ROOT/web/node_modules/.npm-ci.sha256" want
+  want="$( { sha256sum "$ROOT/web/package-lock.json"; node --version | cut -d. -f1; } | sha256sum | cut -d' ' -f1)"
+  if [[ -d "$ROOT/web/node_modules" && -f "$stamp" && "$(cat "$stamp")" == "$want" ]]; then
+    echo "npm ci skipped: web/node_modules matches package-lock.json ($want)"
+    return 0
+  fi
+  npm --prefix web ci && printf '%s' "$want" > "$stamp"
+}
+
+run_step npm_ci     npm_ci_cached
 run_step vite_build npm --prefix web run build
 
 print_timings
