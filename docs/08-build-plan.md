@@ -122,7 +122,7 @@ BROWSER_IDS = {d: f"Xenova/opus-mt-{d}" for d in DIRECTIONS}; BROWSER_REVISIONS 
 def translate(texts: list[str], direction: str, batch_size: int = 16) -> list[str]   # deterministic; disk cache .cache/mt/
 def model_label(direction: str) -> str            # "Helsinki-NLP/opus-mt-en-es@<sha>"
 # masking.py  (byte-for-byte same behaviour as web/src/entities.js; shared cases in scripts/mt/masking_cases.json)
-def find_entities(text: str, entries: list[dict]) -> list[dict]   # [{"text","label","start","end","canonical"?}] longest match, case-insensitive, word boundaries, no overlap, mask==True only
+def find_entities(text: str, entries: list[dict]) -> list[dict]   # [{"text","label","start","end","mask","canonical"?}] longest match over ALL entries (mask:false entries win spans and block shorter mask:true ones; amended W3c), case-insensitive, word boundaries, no overlap; mask() replaces only mask==True spans
 def mask(text: str, entries: list[dict]) -> tuple[str, list[dict]]  # ("… XENT0X …", [{"placeholder":"XENT0X","text":…,"label":…}])
 def unmask(text: str, mapping: list[dict]) -> tuple[str, bool]      # tolerant of case/spaces (regex XENT\s*(\d+)\s*X, IGNORECASE); ok=False if any placeholder missing/duplicated
 def translate_with_masking(texts, direction, entries, translate_fn) -> list[dict]
@@ -139,7 +139,7 @@ export function vader(text): Promise<{neg,neu,pos,compound}>
 // web/src/py/nlp_runtime.py (NLTK) — runs inside Pyodide: setup(nltk_data_dir="/nltk_data"); analyze(text, lang) -> dict (shape above); vader(text) -> dict
 // web/src/entities.js (MT)
 export async function loadGazetteer(url = "/data/gazetteer.json"): Promise<Gazetteer>
-export function findEntities(text, gazetteer): [{text,label,start,end,canonical?}]
+export function findEntities(text, gazetteer): [{text,label,start,end,mask,canonical?}]  // same rule as find_entities (amended W3c)
 export function mask(text, gazetteer): {masked, mapping:[{placeholder,text,label}]}
 export function unmask(text, mapping): {text, ok, missing:[], duplicated:[]}
 // web/src/translator.js (MT) — talks to web/src/mt-worker.js
