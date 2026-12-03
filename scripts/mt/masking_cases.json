@@ -1,104 +1,753 @@
 {
-  "description": "Shared test cases for scripts/mt/masking.py and web/src/entities.js. Offsets are UTF-16 = code-point offsets (all cases are BMP-only). mapping/entities only list the compared fields.",
-  "entries": [
-    {"text": "Sagrada Familia", "label": "LANDMARK", "mask": true},
-    {"text": "Sagrada Família", "label": "LANDMARK", "mask": true, "canonical": "Sagrada Familia"},
-    {"text": "La Rambla", "label": "LANDMARK", "mask": true},
-    {"text": "Rambla", "label": "LANDMARK", "mask": true},
-    {"text": "Plaça Catalunya", "label": "LANDMARK", "mask": true},
-    {"text": "Park Güell", "label": "LANDMARK", "mask": true},
-    {"text": "Champs-Élysées", "label": "LANDMARK", "mask": true},
-    {"text": "Eiffel Tower", "label": "LANDMARK", "mask": true},
-    {"text": "Duomo", "label": "LANDMARK", "mask": true},
-    {"text": "Galleria Vittorio Emanuele II", "label": "LANDMARK", "mask": true},
-    {"text": "Milano Centrale", "label": "TRANSPORT", "mask": true},
-    {"text": "Gare de Lyon", "label": "TRANSPORT", "mask": true},
-    {"text": "Metro", "label": "TRANSPORT", "mask": false},
-    {"text": "NH", "label": "BRAND", "mask": true},
-    {"text": "NH Collection", "label": "BRAND", "mask": true},
-    {"text": "Hilton", "label": "BRAND", "mask": true},
-    {"text": "Barcelona", "label": "GPE", "mask": true}
-  ],
-  "mask_cases": [
-    {"name": "single entity", "text": "Where is the Sagrada Familia?",
-     "masked": "Where is the XENT0X?",
-     "entities": [{"text": "Sagrada Familia", "label": "LANDMARK", "start": 13, "end": 28}]},
-    {"name": "accented variant with canonical", "text": "We saw the Sagrada Família today.",
-     "masked": "We saw the XENT0X today.",
-     "entities": [{"text": "Sagrada Família", "label": "LANDMARK", "start": 11, "end": 26, "canonical": "Sagrada Familia"}]},
-    {"name": "two entities left to right, hyphen and accents", "text": "We walked along the Champs-Élysées to the Eiffel Tower.",
-     "masked": "We walked along the XENT0X to the XENT1X.",
-     "entities": [{"text": "Champs-Élysées", "label": "LANDMARK", "start": 20, "end": 34},
-                  {"text": "Eiffel Tower", "label": "LANDMARK", "start": 42, "end": 54}]},
-    {"name": "cedilla", "text": "Meet me at Plaça Catalunya at nine.",
-     "masked": "Meet me at XENT0X at nine.",
-     "entities": [{"text": "Plaça Catalunya", "label": "LANDMARK", "start": 11, "end": 26}]},
-    {"name": "umlaut", "text": "We loved Park Güell.",
-     "masked": "We loved XENT0X.",
-     "entities": [{"text": "Park Güell", "label": "LANDMARK", "start": 9, "end": 19}]},
-    {"name": "decomposed input is NFC-normalized first", "text": "Meet me at Plaça Catalunya at nine.",
-     "masked": "Meet me at XENT0X at nine.",
-     "entities": [{"text": "Plaça Catalunya", "label": "LANDMARK", "start": 11, "end": 26}]},
-    {"name": "overlap: longest wins", "text": "Take me to La Rambla, please.",
-     "masked": "Take me to XENT0X, please.",
-     "entities": [{"text": "La Rambla", "label": "LANDMARK", "start": 11, "end": 20}]},
-    {"name": "shorter entry still matches elsewhere", "text": "Walk down Rambla to the sea.",
-     "masked": "Walk down XENT0X to the sea.",
-     "entities": [{"text": "Rambla", "label": "LANDMARK", "start": 10, "end": 16}]},
-    {"name": "word boundary: NH not inside NHS", "text": "The NHS is not the NH hotel.",
-     "masked": "The NHS is not the XENT0X hotel.",
-     "entities": [{"text": "NH", "label": "BRAND", "start": 19, "end": 21}]},
-    {"name": "word boundary: digits and suffix letters", "text": "NH2 and Hiltons and Duomos.",
-     "masked": "NH2 and Hiltons and Duomos.",
-     "entities": []},
-    {"name": "longest of NH vs NH Collection", "text": "I booked NH Collection Barcelona.",
-     "masked": "I booked XENT0X XENT1X.",
-     "entities": [{"text": "NH Collection", "label": "BRAND", "start": 9, "end": 22},
-                  {"text": "Barcelona", "label": "GPE", "start": 23, "end": 32}]},
-    {"name": "case-insensitive, original case kept", "text": "i stayed at the HILTON near the duomo",
-     "masked": "i stayed at the XENT0X near the XENT1X",
-     "entities": [{"text": "HILTON", "label": "BRAND", "start": 16, "end": 22},
-                  {"text": "duomo", "label": "LANDMARK", "start": 32, "end": 37}]},
-    {"name": "mask:false entries are ignored", "text": "Take the Metro to Milano Centrale.",
-     "masked": "Take the Metro to XENT0X.",
-     "entities": [{"text": "Milano Centrale", "label": "TRANSPORT", "start": 18, "end": 33}]},
-    {"name": "no entities", "text": "Good morning, where is the bathroom?",
-     "masked": "Good morning, where is the bathroom?", "entities": []},
-    {"name": "same entity twice gets two placeholders", "text": "Hilton first, then Hilton again.",
-     "masked": "XENT0X first, then XENT1X again.",
-     "entities": [{"text": "Hilton", "label": "BRAND", "start": 0, "end": 6},
-                  {"text": "Hilton", "label": "BRAND", "start": 19, "end": 25}]},
-    {"name": "French elision, apostrophe is a boundary", "text": "C'est près de l'Hilton, pas loin de la Gare de Lyon.",
-     "masked": "C'est près de l'XENT0X, pas loin de la XENT1X.",
-     "entities": [{"text": "Hilton", "label": "BRAND", "start": 16, "end": 22},
-                  {"text": "Gare de Lyon", "label": "TRANSPORT", "start": 39, "end": 51}]},
-    {"name": "Italian long name and Duomo", "text": "Il Duomo è vicino alla Galleria Vittorio Emanuele II.",
-     "masked": "Il XENT0X è vicino alla XENT1X.",
-     "entities": [{"text": "Duomo", "label": "LANDMARK", "start": 3, "end": 8},
-                  {"text": "Galleria Vittorio Emanuele II", "label": "LANDMARK", "start": 23, "end": 52}]},
-    {"name": "entity at start, in parentheses and with punctuation", "text": "(Duomo), Hilton!",
-     "masked": "(XENT0X), XENT1X!",
-     "entities": [{"text": "Duomo", "label": "LANDMARK", "start": 1, "end": 6},
-                  {"text": "Hilton", "label": "BRAND", "start": 9, "end": 15}]}
-  ],
-  "unmask_cases": [
-    {"name": "exact placeholders", "mapping": [{"placeholder": "XENT0X", "text": "La Rambla", "label": "LANDMARK"}],
-     "text": "¿Dónde está XENT0X?", "expected": "¿Dónde está La Rambla?", "ok": true, "missing": [], "duplicated": []},
-    {"name": "lower-cased placeholder", "mapping": [{"placeholder": "XENT0X", "text": "Hilton", "label": "BRAND"}],
-     "text": "Je suis à xent0x.", "expected": "Je suis à Hilton.", "ok": true, "missing": [], "duplicated": []},
-    {"name": "spaces inside the placeholder", "mapping": [{"placeholder": "XENT0X", "text": "Duomo", "label": "LANDMARK"}],
-     "text": "Vado al xent 0 x domani.", "expected": "Vado al Duomo domani.", "ok": true, "missing": [], "duplicated": []},
-    {"name": "two placeholders, mixed damage", "mapping": [{"placeholder": "XENT0X", "text": "NH Collection", "label": "BRAND"}, {"placeholder": "XENT1X", "text": "Barcelona", "label": "GPE"}],
-     "text": "Reservé XENT0X en Xent 1 X.", "expected": "Reservé NH Collection en Barcelona.", "ok": true, "missing": [], "duplicated": []},
-    {"name": "missing placeholder", "mapping": [{"placeholder": "XENT0X", "text": "Hilton", "label": "BRAND"}, {"placeholder": "XENT1X", "text": "Duomo", "label": "LANDMARK"}],
-     "text": "Estoy en XENT0X.", "expected": "Estoy en Hilton.", "ok": false, "missing": [1], "duplicated": []},
-    {"name": "duplicated placeholder", "mapping": [{"placeholder": "XENT0X", "text": "Hilton", "label": "BRAND"}],
-     "text": "XENT0X y XENT0X", "expected": "Hilton y Hilton", "ok": false, "missing": [], "duplicated": [0]},
-    {"name": "unknown placeholder number", "mapping": [{"placeholder": "XENT0X", "text": "Hilton", "label": "BRAND"}],
-     "text": "XENT0X y XENT5X", "expected": "Hilton y XENT5X", "ok": false, "missing": [], "duplicated": []},
-    {"name": "no entities, nothing to restore", "mapping": [],
-     "text": "Buenos días", "expected": "Buenos días", "ok": true, "missing": [], "duplicated": []},
-    {"name": "two-digit placeholder numbers", "mapping": [{"placeholder": "XENT1X", "text": "A One", "label": "ORG"}, {"placeholder": "XENT10X", "text": "B Ten", "label": "ORG"}],
-     "text": "XENT10X then XENT1X", "expected": "B Ten then A One", "ok": true, "missing": [], "duplicated": []}
-  ]
+ "description": "Shared test cases for scripts/mt/masking.py and web/src/entities.js. Offsets are UTF-16 = code-point offsets (all cases are BMP-only). mapping/entities only list the compared fields.",
+ "entries": [
+  {
+   "text": "Sagrada Familia",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Sagrada Família",
+   "label": "LANDMARK",
+   "mask": true,
+   "canonical": "Sagrada Familia"
+  },
+  {
+   "text": "La Rambla",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Rambla",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Plaça Catalunya",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Park Güell",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Champs-Élysées",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Eiffel Tower",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Duomo",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Galleria Vittorio Emanuele II",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Milano Centrale",
+   "label": "TRANSPORT",
+   "mask": true
+  },
+  {
+   "text": "Gare de Lyon",
+   "label": "TRANSPORT",
+   "mask": true
+  },
+  {
+   "text": "Metro",
+   "label": "TRANSPORT",
+   "mask": false
+  },
+  {
+   "text": "NH",
+   "label": "BRAND",
+   "mask": true
+  },
+  {
+   "text": "NH Collection",
+   "label": "BRAND",
+   "mask": true
+  },
+  {
+   "text": "Hilton",
+   "label": "BRAND",
+   "mask": true
+  },
+  {
+   "text": "Barcelona",
+   "label": "GPE",
+   "mask": true
+  },
+  {
+   "text": "Musée d'Orsay",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "Gare d'Austerlitz",
+   "label": "TRANSPORT",
+   "mask": true
+  },
+  {
+   "text": "Italo",
+   "label": "TRANSPORT",
+   "mask": true
+  },
+  {
+   "text": "Louvre",
+   "label": "LANDMARK",
+   "mask": true
+  },
+  {
+   "text": "LOUVRE",
+   "label": "BRAND",
+   "mask": true
+  },
+  {
+   "text": "Hotel St.",
+   "label": "BRAND",
+   "mask": true
+  },
+  {
+   "text": "İstanbul",
+   "label": "GPE",
+   "mask": true
+  },
+  {
+   "text": "Königstraße",
+   "label": "LANDMARK",
+   "mask": true
+  }
+ ],
+ "mask_cases": [
+  {
+   "name": "typographic apostrophe U+2019 matches apostrophe entry (original text kept)",
+   "text": "Visitons le Musée d’Orsay demain.",
+   "masked": "Visitons le XENT0X demain.",
+   "entities": [
+    {
+     "text": "Musée d’Orsay",
+     "label": "LANDMARK",
+     "start": 12,
+     "end": 25
+    }
+   ]
+  },
+  {
+   "name": "U+2019 in Gare d’Austerlitz",
+   "text": "Arrivée à la Gare d’Austerlitz.",
+   "masked": "Arrivée à la XENT0X.",
+   "entities": [
+    {
+     "text": "Gare d’Austerlitz",
+     "label": "TRANSPORT",
+     "start": 13,
+     "end": 30
+    }
+   ]
+  },
+  {
+   "name": "ASCII apostrophe still matches",
+   "text": "Visitons le Musée d'Orsay demain.",
+   "masked": "Visitons le XENT0X demain.",
+   "entities": [
+    {
+     "text": "Musée d'Orsay",
+     "label": "LANDMARK",
+     "start": 12,
+     "end": 25
+    }
+   ]
+  },
+  {
+   "name": "single entity",
+   "text": "Where is the Sagrada Familia?",
+   "masked": "Where is the XENT0X?",
+   "entities": [
+    {
+     "text": "Sagrada Familia",
+     "label": "LANDMARK",
+     "start": 13,
+     "end": 28
+    }
+   ]
+  },
+  {
+   "name": "accented variant with canonical",
+   "text": "We saw the Sagrada Família today.",
+   "masked": "We saw the XENT0X today.",
+   "entities": [
+    {
+     "text": "Sagrada Família",
+     "label": "LANDMARK",
+     "start": 11,
+     "end": 26,
+     "canonical": "Sagrada Familia"
+    }
+   ]
+  },
+  {
+   "name": "two entities left to right, hyphen and accents",
+   "text": "We walked along the Champs-Élysées to the Eiffel Tower.",
+   "masked": "We walked along the XENT0X to the XENT1X.",
+   "entities": [
+    {
+     "text": "Champs-Élysées",
+     "label": "LANDMARK",
+     "start": 20,
+     "end": 34
+    },
+    {
+     "text": "Eiffel Tower",
+     "label": "LANDMARK",
+     "start": 42,
+     "end": 54
+    }
+   ]
+  },
+  {
+   "name": "cedilla",
+   "text": "Meet me at Plaça Catalunya at nine.",
+   "masked": "Meet me at XENT0X at nine.",
+   "entities": [
+    {
+     "text": "Plaça Catalunya",
+     "label": "LANDMARK",
+     "start": 11,
+     "end": 26
+    }
+   ]
+  },
+  {
+   "name": "umlaut",
+   "text": "We loved Park Güell.",
+   "masked": "We loved XENT0X.",
+   "entities": [
+    {
+     "text": "Park Güell",
+     "label": "LANDMARK",
+     "start": 9,
+     "end": 19
+    }
+   ]
+  },
+  {
+   "name": "decomposed input is NFC-normalized first",
+   "text": "Meet me at Plaça Catalunya at nine.",
+   "masked": "Meet me at XENT0X at nine.",
+   "entities": [
+    {
+     "text": "Plaça Catalunya",
+     "label": "LANDMARK",
+     "start": 11,
+     "end": 26
+    }
+   ]
+  },
+  {
+   "name": "overlap: longest wins",
+   "text": "Take me to La Rambla, please.",
+   "masked": "Take me to XENT0X, please.",
+   "entities": [
+    {
+     "text": "La Rambla",
+     "label": "LANDMARK",
+     "start": 11,
+     "end": 20
+    }
+   ]
+  },
+  {
+   "name": "shorter entry still matches elsewhere",
+   "text": "Walk down Rambla to the sea.",
+   "masked": "Walk down XENT0X to the sea.",
+   "entities": [
+    {
+     "text": "Rambla",
+     "label": "LANDMARK",
+     "start": 10,
+     "end": 16
+    }
+   ]
+  },
+  {
+   "name": "word boundary: NH not inside NHS",
+   "text": "The NHS is not the NH hotel.",
+   "masked": "The NHS is not the XENT0X hotel.",
+   "entities": [
+    {
+     "text": "NH",
+     "label": "BRAND",
+     "start": 19,
+     "end": 21
+    }
+   ]
+  },
+  {
+   "name": "word boundary: digits and suffix letters",
+   "text": "NH2 and Hiltons and Duomos.",
+   "masked": "NH2 and Hiltons and Duomos.",
+   "entities": []
+  },
+  {
+   "name": "longest of NH vs NH Collection",
+   "text": "I booked NH Collection Barcelona.",
+   "masked": "I booked XENT0X XENT1X.",
+   "entities": [
+    {
+     "text": "NH Collection",
+     "label": "BRAND",
+     "start": 9,
+     "end": 22
+    },
+    {
+     "text": "Barcelona",
+     "label": "GPE",
+     "start": 23,
+     "end": 32
+    }
+   ]
+  },
+  {
+   "name": "case-insensitive, original case kept",
+   "text": "i stayed at the HILTON near the duomo",
+   "masked": "i stayed at the XENT0X near the XENT1X",
+   "entities": [
+    {
+     "text": "HILTON",
+     "label": "BRAND",
+     "start": 16,
+     "end": 22
+    },
+    {
+     "text": "duomo",
+     "label": "LANDMARK",
+     "start": 32,
+     "end": 37
+    }
+   ]
+  },
+  {
+   "name": "mask:false entries are ignored",
+   "text": "Take the Metro to Milano Centrale.",
+   "masked": "Take the Metro to XENT0X.",
+   "entities": [
+    {
+     "text": "Milano Centrale",
+     "label": "TRANSPORT",
+     "start": 18,
+     "end": 33
+    }
+   ]
+  },
+  {
+   "name": "no entities",
+   "text": "Good morning, where is the bathroom?",
+   "masked": "Good morning, where is the bathroom?",
+   "entities": []
+  },
+  {
+   "name": "same entity twice gets two placeholders",
+   "text": "Hilton first, then Hilton again.",
+   "masked": "XENT0X first, then XENT1X again.",
+   "entities": [
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 0,
+     "end": 6
+    },
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 19,
+     "end": 25
+    }
+   ]
+  },
+  {
+   "name": "French elision, apostrophe is a boundary",
+   "text": "C'est près de l'Hilton, pas loin de la Gare de Lyon.",
+   "masked": "C'est près de l'XENT0X, pas loin de la XENT1X.",
+   "entities": [
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 16,
+     "end": 22
+    },
+    {
+     "text": "Gare de Lyon",
+     "label": "TRANSPORT",
+     "start": 39,
+     "end": 51
+    }
+   ]
+  },
+  {
+   "name": "Italian long name and Duomo",
+   "text": "Il Duomo è vicino alla Galleria Vittorio Emanuele II.",
+   "masked": "Il XENT0X è vicino alla XENT1X.",
+   "entities": [
+    {
+     "text": "Duomo",
+     "label": "LANDMARK",
+     "start": 3,
+     "end": 8
+    },
+    {
+     "text": "Galleria Vittorio Emanuele II",
+     "label": "LANDMARK",
+     "start": 23,
+     "end": 52
+    }
+   ]
+  },
+  {
+   "name": "entity at start, in parentheses and with punctuation",
+   "text": "(Duomo), Hilton!",
+   "masked": "(XENT0X), XENT1X!",
+   "entities": [
+    {
+     "text": "Duomo",
+     "label": "LANDMARK",
+     "start": 1,
+     "end": 6
+    },
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 9,
+     "end": 15
+    }
+   ]
+  },
+  {
+   "name": "U+2018 and U+02BC fold to apostrophe",
+   "text": "Musée d‘Orsay et Gare dʼAusterlitz.",
+   "masked": "XENT0X et XENT1X.",
+   "entities": [
+    {
+     "text": "Musée d‘Orsay",
+     "label": "LANDMARK",
+     "start": 0,
+     "end": 13
+    },
+    {
+     "text": "Gare dʼAusterlitz",
+     "label": "TRANSPORT",
+     "start": 17,
+     "end": 34
+    }
+   ]
+  },
+  {
+   "name": "NBSP in text matches normal space in entry",
+   "text": "Gare de Lyon est loin.",
+   "masked": "XENT0X est loin.",
+   "entities": [
+    {
+     "text": "Gare de Lyon",
+     "label": "TRANSPORT",
+     "start": 0,
+     "end": 12
+    }
+   ]
+  },
+  {
+   "name": "narrow NBSP in text",
+   "text": "Milano Centrale, s'il vous plaît.",
+   "masked": "XENT0X, s'il vous plaît.",
+   "entities": [
+    {
+     "text": "Milano Centrale",
+     "label": "TRANSPORT",
+     "start": 0,
+     "end": 15
+    }
+   ]
+  },
+  {
+   "name": "literal XENT0X in input is masked independently",
+   "text": "I read XENT0X at Hilton.",
+   "masked": "I read XENT0X at XENT0X.",
+   "entities": [
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 17,
+     "end": 23
+    }
+   ]
+  },
+  {
+   "name": "equal-length tie at same position: first entry wins",
+   "text": "See the Louvre.",
+   "masked": "See the XENT0X.",
+   "entities": [
+    {
+     "text": "Louvre",
+     "label": "LANDMARK",
+     "start": 8,
+     "end": 14
+    }
+   ]
+  },
+  {
+   "name": "hyphen compound matches at the hyphen boundary",
+   "text": "Un Italo-americano.",
+   "masked": "Un XENT0X-americano.",
+   "entities": [
+    {
+     "text": "Italo",
+     "label": "TRANSPORT",
+     "start": 3,
+     "end": 8
+    }
+   ]
+  },
+  {
+   "name": "possessive Hilton's (ASCII) matches Hilton",
+   "text": "Hilton's pool is nice.",
+   "masked": "XENT0X's pool is nice.",
+   "entities": [
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 0,
+     "end": 6
+    }
+   ]
+  },
+  {
+   "name": "possessive Hilton’s (curly) matches Hilton",
+   "text": "Hilton’s pool is nice.",
+   "masked": "XENT0X’s pool is nice.",
+   "entities": [
+    {
+     "text": "Hilton",
+     "label": "BRAND",
+     "start": 0,
+     "end": 6
+    }
+   ]
+  },
+  {
+   "name": "entry ending in non-word char skips right boundary",
+   "text": "Meet at Hotel St.Pancras.",
+   "masked": "Meet at XENT0XPancras.",
+   "entities": [
+    {
+     "text": "Hotel St.",
+     "label": "BRAND",
+     "start": 8,
+     "end": 17
+    }
+   ]
+  },
+  {
+   "name": "dotted capital I keeps its length (no fold, exact match only)",
+   "text": "Visit İstanbul now.",
+   "masked": "Visit XENT0X now.",
+   "entities": [
+    {
+     "text": "İstanbul",
+     "label": "GPE",
+     "start": 6,
+     "end": 14
+    }
+   ]
+  },
+  {
+   "name": "dotless/ASCII i does not match İ entry",
+   "text": "Visit istanbul now.",
+   "masked": "Visit istanbul now.",
+   "entities": []
+  },
+  {
+   "name": "eszett",
+   "text": "Die Königstraße ist lang.",
+   "masked": "Die XENT0X ist lang.",
+   "entities": [
+    {
+     "text": "Königstraße",
+     "label": "LANDMARK",
+     "start": 4,
+     "end": 15
+    }
+   ]
+  },
+  {
+   "name": "NFC length change: offsets refer to NFC text",
+   "text": "Café at Park Güell.",
+   "masked": "Café at XENT0X.",
+   "entities": [
+    {
+     "text": "Park Güell",
+     "label": "LANDMARK",
+     "start": 8,
+     "end": 18
+    }
+   ]
+  }
+ ],
+ "unmask_cases": [
+  {
+   "name": "exact placeholders",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "La Rambla",
+     "label": "LANDMARK"
+    }
+   ],
+   "text": "¿Dónde está XENT0X?",
+   "expected": "¿Dónde está La Rambla?",
+   "ok": true,
+   "missing": [],
+   "duplicated": []
+  },
+  {
+   "name": "lower-cased placeholder",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "Hilton",
+     "label": "BRAND"
+    }
+   ],
+   "text": "Je suis à xent0x.",
+   "expected": "Je suis à Hilton.",
+   "ok": true,
+   "missing": [],
+   "duplicated": []
+  },
+  {
+   "name": "spaces inside the placeholder",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "Duomo",
+     "label": "LANDMARK"
+    }
+   ],
+   "text": "Vado al xent 0 x domani.",
+   "expected": "Vado al Duomo domani.",
+   "ok": true,
+   "missing": [],
+   "duplicated": []
+  },
+  {
+   "name": "two placeholders, mixed damage",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "NH Collection",
+     "label": "BRAND"
+    },
+    {
+     "placeholder": "XENT1X",
+     "text": "Barcelona",
+     "label": "GPE"
+    }
+   ],
+   "text": "Reservé XENT0X en Xent 1 X.",
+   "expected": "Reservé NH Collection en Barcelona.",
+   "ok": true,
+   "missing": [],
+   "duplicated": []
+  },
+  {
+   "name": "missing placeholder",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "Hilton",
+     "label": "BRAND"
+    },
+    {
+     "placeholder": "XENT1X",
+     "text": "Duomo",
+     "label": "LANDMARK"
+    }
+   ],
+   "text": "Estoy en XENT0X.",
+   "expected": "Estoy en Hilton.",
+   "ok": false,
+   "missing": [
+    1
+   ],
+   "duplicated": []
+  },
+  {
+   "name": "duplicated placeholder",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "Hilton",
+     "label": "BRAND"
+    }
+   ],
+   "text": "XENT0X y XENT0X",
+   "expected": "Hilton y Hilton",
+   "ok": false,
+   "missing": [],
+   "duplicated": [
+    0
+   ]
+  },
+  {
+   "name": "unknown placeholder number",
+   "mapping": [
+    {
+     "placeholder": "XENT0X",
+     "text": "Hilton",
+     "label": "BRAND"
+    }
+   ],
+   "text": "XENT0X y XENT5X",
+   "expected": "Hilton y XENT5X",
+   "ok": false,
+   "missing": [],
+   "duplicated": []
+  },
+  {
+   "name": "no entities, nothing to restore",
+   "mapping": [],
+   "text": "Buenos días",
+   "expected": "Buenos días",
+   "ok": true,
+   "missing": [],
+   "duplicated": []
+  },
+  {
+   "name": "two-digit placeholder numbers",
+   "mapping": [
+    {
+     "placeholder": "XENT1X",
+     "text": "A One",
+     "label": "ORG"
+    },
+    {
+     "placeholder": "XENT10X",
+     "text": "B Ten",
+     "label": "ORG"
+    }
+   ],
+   "text": "XENT10X then XENT1X",
+   "expected": "B Ten then A One",
+   "ok": true,
+   "missing": [],
+   "duplicated": []
+  }
+ ]
 }

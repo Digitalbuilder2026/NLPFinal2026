@@ -25,14 +25,25 @@ from typing import Callable
 _PLACEHOLDER_RE = re.compile(r"XENT\s*(\d+)\s*X", re.IGNORECASE)
 
 
+_FOLD = {"\u2019": "'", "\u02bc": "'", "\u2018": "'", "\u00a0": " ", "\u202f": " "}
+
+
 def _nfc(s: str) -> str:
     return unicodedata.normalize("NFC", s)
 
 
 def _lower(s: str) -> str:
-    """Length-preserving per-character lower-casing (e.g. 'İ' would change length; keep it as is)."""
+    """Length-preserving per-character lower-casing (e.g. 'İ' would change length; keep it as is).
+
+    Also folds (matching copy only; offsets and returned entity text keep the original characters):
+    apostrophe look-alikes U+2019, U+02BC, U+2018 -> "'" and NBSP / narrow NBSP U+00A0, U+202F -> " ",
+    so "Musée d’Orsay" matches "Musée d'Orsay" and "Gare\u00a0de Lyon" matches "Gare de Lyon".
+    """
     out = []
     for c in s:
+        if c in _FOLD:
+            out.append(_FOLD[c])
+            continue
         low = c.lower()
         out.append(low if len(low) == len(c) else c)
     return "".join(out)
@@ -45,7 +56,8 @@ def _is_word(c: str) -> bool:
 def find_entities(text: str, entries: list[dict]) -> list[dict]:
     """Longest-match, case-insensitive, word-boundary, non-overlapping entity spans (mask==true only).
 
-    Returns [{"text" (as written in the input), "label", "start", "end", "canonical"?}] sorted by start.
+    Returns [{"text" (as written in the NFC-normalized input), "label", "start", "end", "canonical"?}]
+    sorted by start. start/end are offsets into NFC(text), NOT necessarily into the raw input.
     """
     text = _nfc(text)
     low = _lower(text)

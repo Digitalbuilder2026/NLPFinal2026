@@ -7,10 +7,20 @@ const WORD_RE = /[\p{L}\p{N}\p{M}]/u;
 
 const nfc = (s) => s.normalize("NFC");
 
-/** Length-preserving per-character lower-casing (keeps UTF-16 offsets valid). */
+const FOLD = { "\u2019": "'", "\u02bc": "'", "\u2018": "'", "\u00a0": " ", "\u202f": " " };
+
+/**
+ * Length-preserving per-character lower-casing (keeps UTF-16 offsets valid). Also folds, in the matching
+ * copy only (original text and offsets untouched, as in masking.py): U+2019/U+02BC/U+2018 -> "'" and
+ * NBSP/narrow NBSP -> " ".
+ */
 function lower(s) {
   let out = "";
   for (const c of s) {
+    if (FOLD[c]) {
+      out += FOLD[c];
+      continue;
+    }
     const l = c.toLowerCase();
     out += l.length === c.length ? l : c;
   }
@@ -42,6 +52,8 @@ const entriesOf = (g) => (Array.isArray(g) ? g : g?.entries ?? []);
 
 /**
  * Longest-match, case-insensitive, word-boundary, non-overlapping spans (mask !== false only).
+ * Offsets (start/end) refer to NFC(text), which may differ in length from the raw input; translator.js
+ * returns that NFC text as `sentences[i].source`, so highlight against `source`, not the raw input.
  * @returns {{text:string,label:string,start:number,end:number,canonical?:string}[]} sorted by start
  */
 export function findEntities(text, gazetteer) {

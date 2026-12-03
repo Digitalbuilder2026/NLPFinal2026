@@ -35,7 +35,15 @@ if (!ortDist) {
 // Files the installed Transformers.js default would fetch from the CDN (checked against its source).
 const tjsSource = readFileSync(join(dirname(dirname(tjsEntry)), "dist", "transformers.web.js"), "utf-8");
 const m = tjsSource.match(/let wasmPathSuffix = "([^"]*)"/);
-const suffix = m ? m[1] : ".asyncify";
+// mt-worker.js hardcodes the ".asyncify" file names. If a Transformers.js upgrade changes the default
+// build, fail loudly instead of shipping files the worker never requests (review R3 #7).
+const EXPECTED_SUFFIX = ".asyncify";
+if (!m || m[1] !== EXPECTED_SUFFIX) {
+  console.error(`copy-ort: Transformers.js default wasm suffix is ${m ? JSON.stringify(m[1]) : "not found"}, ` +
+    `but src/mt-worker.js expects "${EXPECTED_SUFFIX}". Update wasmPaths in mt-worker.js and EXPECTED_SUFFIX here together.`);
+  process.exit(1);
+}
+const suffix = m[1];
 const base = `ort-wasm-simd-threaded${suffix}`;
 const wanted = [`${base}.mjs`, `${base}.wasm`];
 
