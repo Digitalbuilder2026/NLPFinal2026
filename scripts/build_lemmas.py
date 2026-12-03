@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
+from importlib import metadata as md
 import random
 import sys
 from collections import Counter
@@ -109,13 +111,40 @@ def build_language(lang: str, data_dir: Path, build_dir: Path, pairs_path: Path,
     }
 
 
+STAMP_CODE = ["scripts/build_lemmas.py", "scripts/nlp/spacy_part.py", "scripts/common.py",
+              "schemas/lemmas.schema.json"]
+
+
+def _content_bytes(p: Path) -> bytes:
+    """File bytes; for JSON objects drop the volatile top-level ``generated_at`` (phrasebook is rewritten each build)."""
+    raw = p.read_bytes()
+    if p.suffix == ".json":
+        try:
+            obj = json.loads(raw)
+        except ValueError:
+            return raw
+        if isinstance(obj, dict):
+            obj.pop("generated_at", None)
+            return json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()
+    return raw
+
+
 def _input_stamp(lang: str, data_dir: Path, build_dir: Path, pairs_path: Path, seed: int) -> str:
-    h = hashlib.sha1(f"{lang}|{seed}|{spacy_part.MODELS[lang]}".encode())
-    for p in (data_dir / "phrasebook.json", pairs_path, build_dir / "tatoeba_pairs.json",
-              build_dir / "sample.json"):
-        if p.exists():
-            st = p.stat()
-            h.update(f"{p.name}:{st.st_size}:{int(st.st_mtime)}".encode())
+    """sha256 over code, input *content* (not mtimes), seed and spaCy/model versions (plan section 2 rule 10)."""
+    h = hashlib.sha256(f"{lang}|{seed}|{spacy_part.MODELS[lang]}|{TOP_VOCAB}|{CORPUS_SUBSET}".encode())
+    for rel in STAMP_CODE:
+        p = ROOT / rel
+        h.update(p.read_bytes() if p.exists() else b"-")
+    for pkg in ("spacy", spacy_part.MODELS[lang]):
+        try:
+            h.update(f"{pkg}=={md.version(pkg)}".encode())
+        except md.PackageNotFoundError:
+            h.update(f"{pkg}==?".encode())
+    for p in (data_dir / "phrasebook.json", pairs_path, build_dir / "tatoeba_pairs.json"):
+        h.update(_content_bytes(p) if p.exists() else b"-")
+    if lang == "en":   # only EN reads the review sample
+        sp = build_dir / "sample.json"
+        h.update(sp.read_bytes() if sp.exists() else b"-")
     return h.hexdigest()
 
 
