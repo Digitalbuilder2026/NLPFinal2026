@@ -1,6 +1,7 @@
 # Netlify config. Reference: https://docs.netlify.com/build/configure-builds/file-based-configuration/
 # Dependencies/versions: https://docs.netlify.com/build/configure-builds/manage-dependencies/
 # Headers: https://docs.netlify.com/manage/routing/headers/
+# Local build plugin: https://docs.netlify.com/build/build-plugins/create-plugins/
 # No [functions] and no redirects: static site only (docs/07).
 
 [build]
@@ -11,6 +12,33 @@
   [build.environment]
     PYTHON_VERSION = "3.12"
     NODE_VERSION = "22"
+
+# Keeps .cache/ and the big downloaded assets between builds (restore onPreBuild, save onPostBuild).
+# Local plugin = no npm install; see netlify/plugins/build-cache/index.js.
+[[plugins]]
+  package = "./netlify/plugins/build-cache"
+
+# Deploy previews run the same pipeline (set explicitly so a UI override can never differ).
+[context.deploy-preview]
+  command = "bash scripts/netlify_build.sh"
+
+# Security/robustness headers for every path.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
+    # Report-only on purpose: observe violations in the browser console (QA network audit),
+    # promote to Content-Security-Policy once Playwright is green. Nothing external is allowed:
+    # 'wasm-unsafe-eval' = Pyodide / ONNX Runtime WASM, worker-src blob: = Transformers.js,
+    # style 'unsafe-inline' = inline SVG charts, connect-src 'self' = fetches of /models, /data.
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
+# Vite output is content-hashed.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 # Large, versioned-by-path assets: cache for a year.
 [[headers]]
