@@ -1,0 +1,15 @@
+{
+  "name": "traveler-translator-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright E2E + network audit. Separate npm project; not part of the Netlify build.",
+  "scripts": {
+    "test": "playwright test --trace off",
+    "test:fast": "playwright test --trace off --grep-invert @slow",
+    "test:slow": "playwright test --trace off --grep @slow",
+    "list": "playwright test --list"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
