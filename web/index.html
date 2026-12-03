@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Traveler Translator</title>
+    <meta name="description" content="Translate between English and Spanish, Italian or French in your browser, with NLTK and spaCy analysis. Everything runs on this site." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#/translate">Traveler Translator</a>
+        <nav aria-label="Main">
+          <ul class="nav-list">
+            <li><a href="#/translate" data-testid="nav-translate">Translate</a></li>
+            <li><a href="#/phrasebook" data-testid="nav-phrasebook">Phrasebook</a></li>
+            <li><a href="#/insights" data-testid="nav-insights">Insights</a></li>
+            <li><a href="#/evaluation" data-testid="nav-evaluation">Evaluation &amp; How it works</a></li>
+            <li><a href="#/resources" data-testid="nav-resources">Resources</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div id="live-status" class="sr-only" role="status" aria-live="polite"></div>
+      <div id="view"></div>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <a href="#/resources" data-testid="footer-resources">Resources</a>
+        &middot;
+        <a href="https://github.com/Digitalbuilder2026/NLPFinal2026" data-testid="footer-github" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </p>
+      <p>Built with NLTK, spaCy, OPUS-MT, Transformers.js, Pyodide &mdash; all served from this site.</p>
+    </footer>
+    <noscript><p class="notice">This app needs JavaScript: translation runs in your browser.</p></noscript>
+  </body>
+</html>
