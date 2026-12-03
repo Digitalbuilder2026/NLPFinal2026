@@ -32,7 +32,7 @@ function card(e) {
     h("p", { class: "small" }, h("strong", {}, "Category: "), e.category, " · ", sourceBadge(e)),
     e.noun_chunks?.length ? h("p", { class: "small" }, h("strong", {}, "Noun chunks "), badge("spacy-build"), ": ", e.noun_chunks.join(", ")) : null,
     e.svg
-      ? h("div", {}, h("p", { class: "small" }, h("strong", {}, "Dependency parse "), badge("spacy-build")), h("div", { class: "parse-scroll" }, h("img", { class: "parse-img", src: dataUrl(e.svg), loading: "lazy", alt: `Dependency parse of: ${e.en}` })))
+      ? h("div", {}, h("p", { class: "small" }, h("strong", {}, "Dependency parse "), badge("spacy-build")), h("div", { class: "parse-scroll", tabindex: "0", role: "region", "aria-label": `Dependency parse of: ${e.en} (scrolls sideways)` }, h("img", { class: "parse-img", src: dataUrl(e.svg), loading: "lazy", alt: `Dependency parse of: ${e.en}` })))
       : null,
   );
 }
@@ -56,6 +56,8 @@ export async function render(root) {
   );
   const count = h("p", { class: "muted", role: "status" });
   const list = h("ul", { class: "pb-grid" });
+  const PAGE = 24; // render in pages: 94 cards with parse images make a very long page, especially at 360 px
+  const more = h("button", { type: "button", class: "secondary", hidden: true }, "Show more phrases");
 
   const apply = () => {
     const q = norm(search.value.trim());
@@ -70,8 +72,15 @@ export async function render(root) {
       const lem = new Set((e.lemmas || []).map((l) => l.toLowerCase()));
       return qLemmas.length > 0 && qLemmas.every((l) => lem.has(l));
     });
-    clear(list).append(...shown.map(card));
-    count.textContent = shown.length ? `${shown.length} of ${pb.entries.length} phrases` : "No phrases match. Try another word or clear the category.";
+    const first = shown.slice(0, PAGE);
+    clear(list).append(...first.map(card));
+    more.hidden = shown.length <= PAGE;
+    more.onclick = () => {
+      list.append(...shown.slice(list.children.length, list.children.length + PAGE).map(card));
+      more.hidden = list.children.length >= shown.length;
+      count.textContent = `${list.children.length} of ${shown.length} matching phrases shown (${pb.entries.length} in total)`;
+    };
+    count.textContent = shown.length ? (shown.length > PAGE ? `${first.length} of ${shown.length} matching phrases shown (${pb.entries.length} in total)` : `${shown.length} of ${pb.entries.length} phrases`) : "No phrases match. Try another word or clear the category.";
   };
   let timer;
   search.addEventListener("input", () => {
@@ -90,6 +99,7 @@ export async function render(root) {
     ),
     count,
     list,
+    h("div", { class: "field" }, more),
   );
   apply();
 }

@@ -118,14 +118,14 @@ caption { text-align: left; font-weight: 600; padding: 0.3rem 0; }
 .chart-data summary { cursor: pointer; color: var(--accent); margin-top: 0.3rem; }
 
 /* Phrasebook */
-.pb-grid { display: grid; gap: 0.75rem; grid-template-columns: 1fr; padding: 0; list-style: none; }
-@media (min-width: 48rem) { .pb-grid { grid-template-columns: 1fr 1fr; } }
+.pb-grid { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); padding: 0; list-style: none; }
+@media (min-width: 48rem) { .pb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pb-entry { margin: 0; }
 .pb-entry .en { font-size: 1.1rem; font-weight: 600; margin: 0 0 0.3rem; }
 .pb-entry dl { margin: 0; }
 .pb-entry dt { font-weight: 600; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .pb-entry dd { margin: 0 0 0.35rem; }
-.parse-img { max-width: 100%; height: auto; border: 1px solid var(--border); background: #fff; }
+.parse-img { max-width: none; height: auto; display: block; border: 1px solid var(--border); background: #fff; }
 .parse-scroll { overflow-x: auto; max-width: 100%; }
 .bar-inline { display: inline-block; height: 0.6rem; background: var(--pos); border-radius: 2px; }
 

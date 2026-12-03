@@ -45,8 +45,9 @@ function axisLabel(svg, y, text) {
  * Horizontal bar chart, sorted by value (descending) unless sort=false.
  * items: [{label, value, display?}]; valueFmt formats the value label.
  */
-export function barChart({ title, items, axisLabel: axis, valueFmt = fmtInt, color = COLORS.main, sort = true, max, testid, caption, valueHeader = "Value" }) {
-  const data = (sort ? [...items].sort((a, b) => b.value - a.value) : items).filter((d) => typeof d.value === "number");
+export function barChart({ title, items, axisLabel: axis, valueFmt = fmtInt, color = COLORS.main, sort = true, max, testid, caption, valueHeader = "Value", limit = 15 }) {
+  const all = (sort ? [...items].sort((a, b) => b.value - a.value) : items).filter((d) => typeof d.value === "number");
+  const data = all.slice(0, limit); // the chart shows the top `limit` bars; the data table keeps every row
   const top = Math.max(max ?? 0, ...data.map((d) => d.value), 1e-9);
   const height = data.length * ROW + 26;
   const desc = data.map((d) => `${d.label}: ${d.display ?? valueFmt(d.value)}`).join("; ");
@@ -64,10 +65,10 @@ export function barChart({ title, items, axisLabel: axis, valueFmt = fmtInt, col
   axisLabel(svg, height - 4, axis);
   return figure({
     title,
-    caption,
+    caption: all.length > data.length ? `${caption ? `${caption} ` : ""}Showing the top ${data.length} of ${all.length}; the data table lists all ${all.length}.` : caption,
     svg,
     testid,
-    table: { head: ["Item", valueHeader], rows: data.map((d) => [d.label, d.display ?? valueFmt(d.value)]) },
+    table: { head: ["Item", valueHeader], rows: all.map((d) => [d.label, d.display ?? valueFmt(d.value)]) },
   });
 }
 
@@ -122,8 +123,9 @@ export function groupedBars({ title, groups, series, axisLabel: axis, domainMax 
  * Diverging bars around zero. items: [{label, value, note?}], domain [-1, 1] by default.
  * Positive = blue bar to the right, negative = orange bar to the left; the signed value is always printed.
  */
-export function divergingBars({ title, items, axisLabel: axis, domain = [-1, 1], testid, caption, valueHeader = "Mean compound", extraCols = [] }) {
-  const data = items.filter((d) => typeof d.value === "number");
+export function divergingBars({ title, items, axisLabel: axis, domain = [-1, 1], testid, caption, valueHeader = "Mean compound", extraCols = [], limit = 15 }) {
+  const all = items.filter((d) => typeof d.value === "number");
+  const data = all.slice(0, limit); // chart: first `limit` items; data table: all of them
   const span = Math.max(Math.abs(domain[0]), Math.abs(domain[1]));
   const cx = W / 2;
   const half = cx - 48;
@@ -145,12 +147,12 @@ export function divergingBars({ title, items, axisLabel: axis, domain = [-1, 1],
   axisLabel(svg, height - 4, axis);
   return figure({
     title,
-    caption,
+    caption: all.length > data.length ? `${caption ? `${caption} ` : ""}Showing the first ${data.length} of ${all.length}; the data table lists all ${all.length}.` : caption,
     svg,
     testid,
     table: {
       head: ["Item", valueHeader, ...extraCols.map((c) => c.header)],
-      rows: data.map((d) => [d.label, signed(d.value), ...extraCols.map((c) => c.get(d))]),
+      rows: all.map((d) => [d.label, signed(d.value), ...extraCols.map((c) => c.get(d))]),
     },
   });
 }
