@@ -56,3 +56,6 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 - Sample: 515,738 rows; Barcelona 60,085 / Milan 37,156 / Paris 59,350 after cleaning; parquet rev 8c0e3402…; sampling ≈ 4 s.
 - spaCy: 3 cities ≈ 30 s; Barcelona gazetteer 725 entries (full ≈ 1,500). Edit-tree lemmatizers (es/it/fr) need lowercased sentence-initial words (handled). GPE/LOC NER entries are `mask:false`. FE lemma lookup should try both spaCy and NLTK elision splits. Knowledge notes spacy-expert 02/04 show old contract shapes (update later).
 - FE guessed shapes of `translateSentences` result, `initNlp` onProgress, `content/evaluation.js` — verify against MT/EVAL modules. Resources: doc 08 link 404 until merged to main; many docs hosts unverifiable from container (proxy).
+
+## Interruption log
+- 2026-12-03 ~04:00 UTC: usage limit hit; 7 agents stopped mid-task (MT W1, EVAL W1, DATA W2 composer, PYO W2b fixes, reviews R1/R2/R7). Partial work stayed on disk uncommitted. 18:35 UTC: all 7 resumed in the same session.
