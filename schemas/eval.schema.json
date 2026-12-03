@@ -136,7 +136,7 @@
           }
         },
         "segment_level": {
-          "description": "Gold = which field the text came from (Positive_Review -> pos, Negative_Review -> neg). Binary: compound >= 0 -> pos else neg (state the rule in 'rule').",
+          "description": "Gold = which field the text came from (Positive_Review -> pos, Negative_Review -> neg). Field level (one whole review field; the 515K corpus has no sentence punctuation). Binary: compound >= 0.05 -> pos else neg (state the rule in 'rule').",
           "allOf": [
             {
               "$ref": "#/$defs/classification"
