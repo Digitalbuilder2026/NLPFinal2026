@@ -70,3 +70,11 @@ Running in parallel now:
 Next: save R3/R4/R5/R8 to docs/reviews/, launch fix rounds (spaCy from R4, EVAL from R4, MT from R3/R5, QA static-compliance test patterns per R8), then W3a full build.
 Measurements: models 738 MB (6 dirs, q8) + ORT 26.9 MB → deploy ≈ 765 MB (size/bandwidth risk; D7 fallback ships 3 pairs). build_nlp 41 s. EVAL with 20 pairs 195 s.
 Known: tests/test_static_compliance.py flags huggingface.co link text and object-form wasmPaths (R8 to adjudicate).
+
+## Update — W2/W2b complete, W3a running
+All W2 and W2b work committed (DATA ×3, NLTK, SPACY, MT, PYO, FE, QA, EVAL, BUILD). Reviews R1–R8 saved in docs/reviews/.
+Orchestrator decisions: plan §2 rule 8 allows object-form wasmPaths; D7 = measured ≈738 MB models + 27 MB ORT; unversioned asset paths use max-age=604800, must-revalidate; descriptive names (Eiffel Tower…) are mask:false (highlight only); contractions restored in data layer.
+State: 227 pytest pass (before spaCy rebuild); Playwright fast 15/15, 0 off-origin requests. web/dist ≈ 747 MB.
+Step timings (W2, single steps): build_nlp 36–39 s; translate_phrasebook 291 s cold / 10 s cached; evaluate 243 s cold / 23 s cached; npm ci 28 s; vite 1 s. Cold total ≈ 11 min + downloads (over the 10 min target; caches mitigate).
+Running: W3a full build (--fresh, then cached rerun, plus build_nlp determinism check).
+Next: W3b in parallel (QA full pytest + Playwright incl. @slow + network audit + multi-direction E2E; EVAL check eval.json + copy; FE polish; BUILD README with deploy steps + credits/size risk), W3c fixes, W4 meta audit, push to main.
