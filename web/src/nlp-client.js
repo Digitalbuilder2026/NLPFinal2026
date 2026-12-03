@@ -8,6 +8,14 @@ let nextId = 1;
 const pending = new Map(); // id -> { resolve, reject, onProgress }
 let initPromise = null;
 let ready = false;
+const INIT_TIMEOUT_MS = 60_000; // Pyodide + NLTK should be ready in < 10 s (budget); 60 s means something is stuck
+
+function resetWorker(err) {
+  for (const p of pending.values()) p.reject(err);
+  pending.clear();
+  worker?.terminate();
+  worker = null; initPromise = null; ready = false; // next call starts a fresh worker
+}
 
 function getWorker() {
   if (!worker) {
@@ -21,12 +29,10 @@ function getWorker() {
       else p.reject(new Error(data.error));
     };
     worker.onerror = (ev) => {
-      const err = new Error(ev.message || "NLP worker crashed");
-      for (const p of pending.values()) p.reject(err);
-      pending.clear();
-      worker.terminate();
-      worker = null; initPromise = null; ready = false; // next call starts a fresh worker
+      resetWorker(new Error(ev.message || "NLP worker crashed"));
     };
+    // A message that cannot be deserialized would otherwise leave its promise pending forever.
+    worker.onmessageerror = () => resetWorker(new Error("NLP worker sent an unreadable message"));
   }
   return worker;
 }
@@ -42,10 +48,18 @@ function call(type, payload, onProgress) {
 /** Start (once) loading Pyodide + NLTK. onProgress({stage: "pyodide"|"nltk"|"data"|"ready", pct}). Idempotent. */
 export function initNlp({ onProgress } = {}) {
   if (!initPromise) {
-    initPromise = call("init", {}, onProgress).then(
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const err = new Error(`NLP init timed out after ${INIT_TIMEOUT_MS / 1000} s`);
+        resetWorker(err); // rejects the pending init call too and lets a later initNlp() retry on a fresh worker
+        reject(err);
+      }, INIT_TIMEOUT_MS);
+    });
+    initPromise = Promise.race([call("init", {}, onProgress), timeout]).then(
       (r) => { ready = true; return r; },
       (e) => { initPromise = null; throw e; },
-    );
+    ).finally(() => clearTimeout(timer));
   }
   return initPromise.then(() => undefined);
 }

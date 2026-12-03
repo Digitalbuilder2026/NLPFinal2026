@@ -69,14 +69,24 @@ def download_tarball() -> Path:
     if dest.exists() and sha256_file(dest) == TARBALL_SHA256:
         print(f"[fetch_pyodide] using cached {dest.relative_to(ROOT)}")
         return dest
-    print(f"[fetch_pyodide] downloading {URL} (~337 MB)")
     part = dest.with_suffix(".part")
-    with urllib.request.urlopen(URL, timeout=120) as r, part.open("wb") as f:  # honours HTTPS_PROXY / SSL_CERT_FILE
-        shutil.copyfileobj(r, f, 1 << 20)
-    got = sha256_file(part)
-    if got != TARBALL_SHA256:
-        part.unlink()
-        raise RuntimeError(f"sha256 mismatch for {TARBALL}: expected {TARBALL_SHA256}, got {got}")
+    attempts = int(os.environ.get("PYODIDE_DOWNLOAD_RETRIES", "3"))
+    for attempt in range(1, attempts + 1):
+        print(f"[fetch_pyodide] downloading {URL} (~337 MB), attempt {attempt}/{attempts}")
+        try:
+            with urllib.request.urlopen(URL, timeout=120) as r, part.open("wb") as f:  # honours HTTPS_PROXY / SSL_CERT_FILE
+                shutil.copyfileobj(r, f, 1 << 20)
+            got = sha256_file(part)
+            if got != TARBALL_SHA256:
+                raise OSError(f"sha256 mismatch for {TARBALL}: expected {TARBALL_SHA256}, got {got}")
+            break
+        except OSError as e:  # URLError, timeouts, resets, truncated reads and checksum mismatch are all OSError
+            part.unlink(missing_ok=True)
+            if attempt == attempts:
+                raise RuntimeError(f"could not download {URL} after {attempts} attempts: {e}") from e
+            wait = 5 * 2 ** (attempt - 1)
+            print(f"[fetch_pyodide] failed ({e}); retrying in {wait}s")
+            time.sleep(wait)
     part.replace(dest)
     return dest
 

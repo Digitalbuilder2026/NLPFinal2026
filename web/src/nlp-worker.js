@@ -14,14 +14,21 @@ const PYODIDE_INDEX = "/pyodide/";
 const NLTK_DATA_DIR = "/nltk_data";
 const NLTK_DATA_ZIP = "/nltk_data/nltk_data.zip";
 
-// nlp_runtime.py (written by nltk-expert) is bundled as a string; tolerate its absence while waves land.
-const runtimeSources = import.meta.glob("./py/nlp_runtime.py", { query: "?raw", import: "default", eager: true });
-const RUNTIME_PY = Object.values(runtimeSources)[0];
+// nlp_runtime.py (owned by nltk-expert) is bundled as a string. A static ?raw import: if the file is ever missing,
+// the Vite build fails loudly instead of the app failing at runtime. https://vite.dev/guide/assets#importing-asset-as-string
+import RUNTIME_PY from "./py/nlp_runtime.py?raw";
 
 let readyPromise = null; // started lazily by the first message
 let py = null;
 let fns = null; // { analyze, vader } PyProxies, kept for the worker lifetime
 const timings = {};
+// Every caller that waits on init gets progress, not only the first one (fan-out + replay of the last event).
+const reporters = new Set();
+let lastProgress = null;
+function broadcast(p) {
+  lastProgress = p;
+  for (const r of reporters) r(p);
+}
 
 function mark(name) {
   timings[name] = Math.round(performance.now());
@@ -29,7 +36,12 @@ function mark(name) {
 }
 
 function startInit(report) {
+  if (report) {
+    reporters.add(report);
+    if (lastProgress) report(lastProgress);
+  }
   if (!readyPromise) {
+    const report = broadcast;
     readyPromise = (async () => {
       mark("start");
       report({ stage: "pyodide", pct: 0 });
@@ -49,7 +61,6 @@ function startInit(report) {
       py.unpackArchive(buf, "zip", { extractDir: NLTK_DATA_DIR });
       mark("nltk-data");
 
-      if (!RUNTIME_PY) throw new Error("web/src/py/nlp_runtime.py is missing from the bundle");
       report({ stage: "data", pct: 80 });
       py.runPython(RUNTIME_PY);
       const setup = py.globals.get("setup");
@@ -58,9 +69,9 @@ function startInit(report) {
       mark("runtime");
       report({ stage: "ready", pct: 100 });
       return { timings: { ...timings }, pyodide: py.version };
-    })().catch((e) => { readyPromise = null; throw e; }); // allow a retry after a failure
+    })().catch((e) => { readyPromise = null; lastProgress = null; throw e; }); // allow a retry after a failure
   }
-  return readyPromise;
+  return readyPromise.finally(() => reporters.delete(report));
 }
 
 // nlp_runtime.py returns JSON strings (str -> JS string automatically); parse them. If a PyProxy ever comes back,

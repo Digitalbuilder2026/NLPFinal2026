@@ -23,7 +23,8 @@ from scripts.common import CACHE_DIR, CONTRACT_VERSION, ROOT, Timer, now_iso, wr
 
 NLTK_PACKAGES = ["punkt_tab", "stopwords", "vader_lexicon"]
 RUNTIME_LANGS = ["english", "spanish", "italian", "french"]
-NLTK_DIR = Path(os.environ.get("NLTK_DATA", str(CACHE_DIR / "nltk_data")))
+# NLTK_DATA may be a os.pathsep-separated search path (https://www.nltk.org/data.html); we download into the first entry.
+NLTK_DIR = Path((os.environ.get("NLTK_DATA") or str(CACHE_DIR / "nltk_data")).split(os.pathsep)[0])
 OUT_DIR = ROOT / "web" / "public" / "nltk_data"
 ZIP_PATH = OUT_DIR / "nltk_data.zip"
 MANIFEST_PATH = OUT_DIR / "manifest.json"
