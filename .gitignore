@@ -1,0 +1,18 @@
+# Local environments and caches
+.venv/
+.cache/
+__pycache__/
+*.pyc
+node_modules/
+
+# Generated build assets (CLAUDE.md: never commit)
+web/public/models/
+web/public/pyodide/
+web/public/nltk_data/
+web/public/ort/
+web/public/data/
+web/dist/
+build/
+
+# Secrets
+.env
