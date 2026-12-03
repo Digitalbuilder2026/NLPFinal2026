@@ -59,3 +59,14 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 
 ## Interruption log
 - 2026-12-03 ~04:00 UTC: usage limit hit; 7 agents stopped mid-task (MT W1, EVAL W1, DATA W2 composer, PYO W2b fixes, reviews R1/R2/R7). Partial work stayed on disk uncommitted. 18:35 UTC: all 7 resumed in the same session.
+
+## Update — 2026-12-03 (after resume)
+Committed: W1 MT, W1 EVAL, W2 DATA composer, W2b PYO (R6 #4–#9), W2b FE (R7 #1–#7; R7 #8 fixed by MT via extern-wasm condition). Reviews saved: R1, R2, R6, R7.
+Running in parallel now:
+- W2b DATA (R1 #1–#8 + contraction restoration in clean_text; reruns sample + build_nlp)
+- W2b NLTK (R2 #1–#8 + R6 #1/#2/#3/#10)
+- W2 BUILD wiring (build_nlp, fetch_models, translate_phrasebook, evaluate; rfc3339-validator; .mjs MIME; HF_HUB_DISABLE_XET; /ort cache header)
+- Reviews R3 (pyodide → runtime + MT browser), R4 (mt → spaCy + traveler_pairs), R5 (spacy → masking + composer), R8 (meta compliance)
+Next: save R3/R4/R5/R8 to docs/reviews/, launch fix rounds (spaCy from R4, EVAL from R4, MT from R3/R5, QA static-compliance test patterns per R8), then W3a full build.
+Measurements: models 738 MB (6 dirs, q8) + ORT 26.9 MB → deploy ≈ 765 MB (size/bandwidth risk; D7 fallback ships 3 pairs). build_nlp 41 s. EVAL with 20 pairs 195 s.
+Known: tests/test_static_compliance.py flags huggingface.co link text and object-form wasmPaths (R8 to adjudicate).
