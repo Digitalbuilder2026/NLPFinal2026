@@ -291,6 +291,71 @@ def test_cap_and_stamp_skip(stubs, workdir, capsys):
     assert load_out(workdir)["bleu"]["directions"]["en-es"]["n"] == 6
 
 
+def _rewrite_with_new_timestamp(path: Path, stamp: str) -> None:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["generated_at"] = stamp
+    path.write_text(json.dumps(doc, indent=2), encoding="utf-8")   # different bytes, same data
+
+
+def test_stamp_ignores_regenerated_timestamps(stubs, workdir, capsys):
+    """W3a open issue: fetch_tatoeba / build_nlp rewrite unchanged data with a new generated_at."""
+    assert run(workdir, "--max-pairs", "5") == 0
+    first = (workdir / "out" / "eval.json").read_bytes()
+    for name in ("tatoeba_pairs.json", "gazetteer.json", "sample.json"):
+        _rewrite_with_new_timestamp(workdir / name, "2030-01-01T00:00:00Z")
+    capsys.readouterr()
+    assert run(workdir, "--max-pairs", "5") == 0
+    assert "up to date" in capsys.readouterr().out
+    assert (workdir / "out" / "eval.json").read_bytes() == first
+
+
+def test_stamp_reruns_when_input_content_changes(stubs, workdir, capsys):
+    assert run(workdir, "--max-pairs", "5") == 0
+    gz = json.loads((workdir / "gazetteer.json").read_text(encoding="utf-8"))
+    gz["entries"] = gz["entries"][:-1]
+    (workdir / "gazetteer.json").write_text(json.dumps(gz), encoding="utf-8")
+    capsys.readouterr()
+    assert run(workdir, "--max-pairs", "5") == 0
+    out = capsys.readouterr().out
+    assert "up to date" not in out and "wrote" in out
+    # a deleted output also forces a rerun even with a matching stamp
+    (workdir / "out" / "eval.json").unlink()
+    assert run(workdir, "--max-pairs", "5") == 0
+    assert (workdir / "out" / "eval.json").exists()
+
+
+def test_input_fingerprint(tmp_path):
+    a, b = tmp_path / "a.json", tmp_path / "b.json"
+    a.write_text('{"version":"1.0.0","generated_at":"2026-01-01T00:00:00Z","x":[1,2]}', encoding="utf-8")
+    b.write_text('{\n "x": [1, 2], "generated_at": "2027-05-05T00:00:00Z", "version": "1.0.0"}', encoding="utf-8")
+    assert evaluate.input_fingerprint(a) == evaluate.input_fingerprint(b)
+    b.write_text('{"version":"1.0.0","x":[1,3]}', encoding="utf-8")
+    assert evaluate.input_fingerprint(a) != evaluate.input_fingerprint(b)
+    assert evaluate.input_fingerprint(tmp_path / "missing.json") == b"<missing>"
+
+
+def test_partial_masks_and_comments(stubs):
+    masking = sys.modules["scripts.mt.masking"]
+    entries = [{"text": "Park Güell", "label": "LANDMARK", "mask": False},
+               {"text": "Güell", "label": "LANDMARK", "mask": True},
+               {"text": "Louvre", "label": "LANDMARK", "mask": True}]
+    src = "Two tickets for Park Güell, please."
+    assert evaluate.partial_masks(src, ["Park Güell"], masking, entries) == [("Park Güell", "Güell", "partial")]
+    assert evaluate.partial_masks("Where is the Louvre?", ["Louvre"], masking, entries) == []
+    wide = [{"text": "il Duomo", "label": "LANDMARK", "mask": True}]
+    assert evaluate.partial_masks("Dov'è il Duomo?", ["Duomo"], masking, wide) == [("Duomo", "il Duomo", "wider")]
+    c = evaluate._comment(["Duomo"], ["Duomo"], "the cathedral", "il Duomo", False, [("Duomo", "il Duomo", "wider")])
+    assert c.startswith("The masked span included extra words")
+    c = evaluate._comment(["Park Güell"], ["Park Güell"], "para Park Güell", "para el Parque Güell", False,
+                          [("Park Güell", "Güell", "partial")])
+    assert c.startswith("Only part of the name was masked") and "'Güell' inside 'Park Güell'" in c
+    # lost without copying the source form is not called "copied the source form"
+    c = evaluate._comment(["Museo de Orsay"], ["Musée d'Orsay"], "el Museo de Orsay", "el museo Orsay", False, [])
+    assert c.startswith("The expected name was lost")
+    c = evaluate._comment(["Torre Eiffel"], ["Eiffel Tower"], "la Torre Eiffel", "la Eiffel Tower", False, [])
+    assert c.startswith("Masking copied the source form")
+
+
 def test_missing_sample_fails(stubs, workdir):
     (workdir / "sample.json").unlink()
     assert run(workdir, "--force") == 1

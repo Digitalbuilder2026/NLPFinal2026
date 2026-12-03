@@ -68,6 +68,7 @@ CODE_FILES = [
     ROOT / "scripts" / "nlp" / "nltk_part.py",
     ROOT / "scripts" / "mt" / "marian.py",
     ROOT / "scripts" / "mt" / "masking.py",
+    ROOT / "requirements.txt",   # pinned nltk / scikit-learn / transformers versions change the numbers
 ]
 
 # Same tolerant placeholder pattern as masking.unmask (section 2.1): XENT0X, "XENT 0 X", "xent0x".
@@ -289,26 +290,89 @@ def placeholder_counts(masked_src: str, raw_output: str) -> tuple[int, int]:
     return len(ids), ok
 
 
-def _comment(gold: list[str], out_a: str, out_b: str, fallback: bool) -> str:
+def _gold_spans(source: str, gold_src: list[str]) -> list[tuple[int, int]]:
+    """Character spans of the gold source-language entity strings in the NFC source (case-insensitive)."""
+    spans = []
+    for g in gold_src:
+        g = unicodedata.normalize("NFC", g)
+        for m in re.finditer(r"(?<!\w)" + re.escape(g) + r"(?!\w)", source, re.IGNORECASE):
+            spans.append((m.start(), m.end()))
+    return spans
+
+
+def partial_masks(source: str, gold_src: list[str], masking, entries: list[dict]) -> list[tuple[str, str, str]]:
+    """Masked spans that do not coincide with a gold source-language name.
+
+    Returns [(gold name as written in the source, masked text, kind)] with kind
+      "partial" - the masked span lies inside the gold name ('Güell' inside 'Park Güell'),
+      "wider"   - the masked span contains the gold name plus extra words ('il Duomo' for 'Duomo'),
+      "crossing" - the spans overlap otherwise.
+    Uses masking.find_entities (offsets into the NFC text), the same matcher the app uses.
+    """
+    src = unicodedata.normalize("NFC", source)
+    found = masking.find_entities(src, entries)
+    out = []
+    for gs, ge in _gold_spans(src, gold_src):
+        for f in found:
+            fs, fe = f["start"], f["end"]
+            if fs < ge and fe > gs and (fs, fe) != (gs, ge):
+                kind = "partial" if gs <= fs and fe <= ge else ("wider" if fs <= gs and ge <= fe else "crossing")
+                out.append((src[gs:ge], f["text"], kind))
+    return out
+
+
+def _comment(gold: list[str], gold_src: list[str], out_a: str, out_b: str, fallback: bool,
+             spans: list[tuple[str, str, str]]) -> str:
     if fallback:
         return "A placeholder was lost or duplicated, so the unmasked translation was used (fallback)."
     kept_a = {g for g in gold if contains_entity(out_a, g)}
     kept_b = {g for g in gold if contains_entity(out_b, g)}
+    lost = ", ".join(sorted(kept_a - kept_b))
+    partial = [(w, p) for w, p, k in spans if k != "wider"]
+    wider = [(w, p) for w, p, k in spans if k == "wider"]
+    if partial:
+        what = "; ".join(f"'{part}' inside '{whole}'" for whole, part in partial)
+        if lost:
+            return (f"Only part of the name was masked ({what}), so the model rewrote the rest and the "
+                    f"expected name was lost: {lost}.")
+        return f"Only part of the name was masked ({what}); the wording around it changed."
+    if wider:
+        what = "; ".join(f"'{part}' for '{whole}'" for whole, part in wider)
+        return (f"The masked span included extra words ({what}), which were copied into the output "
+                "untranslated.")
     if kept_b - kept_a:
         return "Masking kept the expected name: " + ", ".join(sorted(kept_b - kept_a)) + "."
-    if kept_a - kept_b:
-        return ("Masking copied the source form instead of the expected target-language name: "
-                + ", ".join(sorted(kept_a - kept_b)) + ".")
+    if lost:
+        if any(contains_entity(out_b, s) for s in gold_src):
+            return "Masking copied the source form instead of the expected target-language name: " + lost + "."
+        return "The expected name was lost in the masked translation: " + lost + "."
     return "Same entities preserved; the wording around them changed."
 
 
 def run_ablation(pairs: list[dict], entries: list[dict], translate: MemoTranslator, nltk_part, masking,
-                 cap: int, seed: int) -> dict:
+                 cap: int, seed: int) -> tuple[dict, dict]:
+    """Returns (masking_ablation block, diagnostics). Diagnostics are not part of the contract; they
+    feed a plain-language note: per source language, how many test sentences had a gold name only
+    partly masked (e.g. 'Güell' masked inside 'Park Güell')."""
     test = cap_items([p for p in pairs if p["entities"]["en"]], cap, seed)
     rows: dict[str, dict] = {}
     candidates: dict[str, list[tuple[int, dict]]] = {}
+    partial_by_lang: dict[str, int] = {}
+    wider_by_lang: dict[str, int] = {}
+    partial_names: dict[str, None] = {}
+    wider_names: dict[str, None] = {}
     for d in DIRECTIONS:
         src, tgt = split_direction(d)
+        partial = [partial_masks(p[src], p["entities"][src], masking, entries) for p in test]
+        if src not in partial_by_lang:
+            partial_by_lang[src] = sum(1 for x in partial if any(k != "wider" for _, _, k in x))
+            wider_by_lang[src] = sum(1 for x in partial if any(k == "wider" for _, _, k in x))
+            for x in partial:
+                for whole, part, kind in x:
+                    if kind == "wider":
+                        wider_names.setdefault(f"'{part}' for '{whole}'", None)
+                    else:
+                        partial_names.setdefault(f"'{part}' in '{whole}'", None)
         sources = [p[src] for p in test]
         refs = [p[tgt] for p in test]
         out_a = translate(sources, d)
@@ -318,7 +382,7 @@ def run_ablation(pairs: list[dict], entries: list[dict], translate: MemoTranslat
         n_ent = kept_a = kept_b = 0
         ph_total = ph_ok = fallbacks = 0
         cands = []
-        for p, a, it in zip(test, out_a, items):
+        for p, a, it, part in zip(test, out_a, items, partial):
             gold = p["entities"][tgt]
             n_ent += len(gold)
             kept_a += sum(contains_entity(a, g) for g in gold)
@@ -336,7 +400,7 @@ def run_ablation(pairs: list[dict], entries: list[dict], translate: MemoTranslat
                 priority = 0 if diff != 0 else (1 if fb else 2)
                 cands.append((priority, {
                     "direction": d, "source": p[src], "unmasked": a, "masked": it["output"],
-                    "comment": _comment(gold, a, it["output"], fb)}))
+                    "comment": _comment(gold, p["entities"][src], a, it["output"], fb, part)}))
         candidates[d] = sorted(cands, key=lambda c: c[0])
         rows[d] = {
             "n": len(test),
@@ -358,6 +422,9 @@ def run_ablation(pairs: list[dict], entries: list[dict], translate: MemoTranslat
                 examples.append(candidates[d][depth][1])
         depth += 1
 
+    diagnostics = {"n_sentences": len(test), "partial_by_lang": partial_by_lang,
+                   "partial_names": list(partial_names), "wider_by_lang": wider_by_lang,
+                   "wider_names": list(wider_names)}
     return {
         "test_set": "traveler_pairs (hand-written, entity-bearing)",
         "n_sentences": len(test),
@@ -369,7 +436,7 @@ def run_ablation(pairs: list[dict], entries: list[dict], translate: MemoTranslat
             "placeholders that came back exactly once. Same sentences and model in both conditions."),
         "directions": rows,
         "examples": examples,
-    }
+    }, diagnostics
 
 
 # --------------------------------------------------------------------------- E4 gazetteer coverage
@@ -407,15 +474,39 @@ def run_coverage(pairs: list[dict], gazetteer: dict) -> dict:
 
 # --------------------------------------------------------------------------- stamp + main
 
+# Top-level keys that change on every producer run without changing the data (fetch_tatoeba rewrites
+# its "skipped" file with a fresh generated_at on every build; build_nlp --force rewrites gazetteer.json
+# with a new generated_at). Hashing them made every build rerun E1-E4 (W3a open issue).
+VOLATILE_KEYS = ("generated_at", "git_commit")
+
+
+def input_fingerprint(path: Path) -> bytes:
+    """Bytes that identify the *content* of an input file.
+
+    JSON objects are re-serialised canonically (sorted keys) without VOLATILE_KEYS, so a producer that
+    rewrites identical data with a new timestamp does not invalidate the stamp. Non-JSON or unreadable
+    files fall back to their raw bytes; a missing file hashes as a fixed marker.
+    """
+    if not path.exists():
+        return b"<missing>"
+    raw = path.read_bytes()
+    try:
+        obj = json.loads(raw)
+    except ValueError:
+        return raw
+    if isinstance(obj, dict):
+        obj = {k: v for k, v in obj.items() if k not in VOLATILE_KEYS}
+    return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
 def compute_stamp(paths: dict[str, Path], params: dict) -> str:
     h = hashlib.sha256()
     for f in CODE_FILES:
         h.update(str(f.relative_to(ROOT)).encode())
         h.update(f.read_bytes() if f.exists() else b"<missing>")
     for key in sorted(paths):
-        p = paths[key]
         h.update(key.encode())
-        h.update(p.read_bytes() if p.exists() else b"<missing>")
+        h.update(input_fingerprint(paths[key]))
     h.update(json.dumps(params, sort_keys=True).encode())
     return h.hexdigest()
 
@@ -458,8 +549,24 @@ def build_eval(pairs_doc: dict, sample: dict, gazetteer: dict, tatoeba: dict | N
                  "'!'.")
 
     with Timer("evaluate:ablation") as t:
-        ablation = run_ablation(pairs, gazetteer.get("entries", []), translate, nltk_part, masking, cap, seed)
+        ablation, diag = run_ablation(pairs, gazetteer.get("entries", []), translate, nltk_part, masking,
+                                      cap, seed)
     timing["ablation"] = round(t.elapsed, 1)
+    if any(diag["partial_by_lang"].values()):
+        counts = ", ".join(f"{lang.upper()} {k}" for lang, k in diag["partial_by_lang"].items())
+        names = "; ".join(diag["partial_names"][:4])
+        notes.append(
+            f"E3 partial masking: in a few of the {diag['n_sentences']} test sentences the masker protected "
+            f"only part of a multi-word name (sentences per source language: {counts}; e.g. {names}). "
+            "The longer gazetteer entry for the full name is highlight-only (mask:false) and does not stop "
+            "a shorter masked entry inside it, so the model sees half a name and may reorder or translate "
+            "the rest, which can lose the name in condition B.")
+    if any(diag["wider_by_lang"].values()):
+        counts = ", ".join(f"{lang.upper()} {k}" for lang, k in diag["wider_by_lang"].items())
+        names = "; ".join(diag["wider_names"][:4])
+        notes.append(
+            f"E3 wide masks: some gazetteer entries include a leading article, so the article is masked "
+            f"with the name and copied untranslated (sentences per source language: {counts}; e.g. {names}).")
     notes.append("Masking copies the source spelling of a protected name into the output; when the expected "
                  "target form differs (Eiffel Tower -> Torre Eiffel), masking can lower entity preservation. "
                  "Gazetteer entries with a translatable common noun are therefore mask:false (highlight only) "
