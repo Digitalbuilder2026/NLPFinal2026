@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "lang": "en",
+  "model": "en_core_web_sm-3.8.0",
+  "stats": {
+    "n_entries": 6,
+    "sources": {
+      "phrasebook": 4,
+      "corpus_top_vocab": 2
+    }
+  },
+  "entries": {
+    "booked": {
+      "lemma": "book",
+      "pos": "VERB",
+      "morph": "Tense=Past|VerbForm=Fin"
+    },
+    "rooms": {
+      "lemma": "room",
+      "pos": "NOUN",
+      "morph": "Number=Plur"
+    },
+    "is": {
+      "lemma": "be",
+      "pos": "AUX",
+      "morph": "Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin"
+    },
+    "where": {
+      "lemma": "where",
+      "pos": "SCONJ",
+      "morph": ""
+    },
+    "station": {
+      "lemma": "station",
+      "pos": "NOUN",
+      "morph": "Number=Sing"
+    },
+    "train": {
+      "lemma": "train",
+      "pos": "NOUN",
+      "morph": "Number=Sing"
+    }
+  }
+}

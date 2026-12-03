@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "lang": "es",
+  "model": "es_core_news_sm-3.8.0",
+  "stats": {
+    "n_entries": 3,
+    "sources": {
+      "phrasebook": 3
+    }
+  },
+  "entries": {
+    "está": {
+      "lemma": "estar",
+      "pos": "AUX",
+      "morph": "Mood=Ind|Number=Sing|Person=3|Tense=Pres|VerbForm=Fin"
+    },
+    "estación": {
+      "lemma": "estación",
+      "pos": "NOUN",
+      "morph": "Gender=Fem|Number=Sing"
+    },
+    "habitaciones": {
+      "lemma": "habitación",
+      "pos": "NOUN",
+      "morph": "Gender=Fem|Number=Plur"
+    }
+  }
+}

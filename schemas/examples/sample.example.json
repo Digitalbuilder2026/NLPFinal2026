@@ -1,0 +1,150 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "source": {
+    "dataset": "Dricz/515k-Hotel-Reviews-In-Europe",
+    "revision": "SYNTHETIC-EXAMPLE",
+    "file": "default/train/0000.parquet",
+    "license_note": "SYNTHETIC hand-written example for tests; real sample comes from the 515K dataset (see its dataset card)."
+  },
+  "params": {
+    "seed": 2026,
+    "per_city": 4,
+    "score_bands": {
+      "neg_below": 6.0,
+      "pos_at_or_above": 8.5
+    }
+  },
+  "cities": [
+    "Barcelona",
+    "Milan",
+    "Paris"
+  ],
+  "counts": {
+    "Barcelona": 4,
+    "Milan": 4,
+    "Paris": 4
+  },
+  "reviews": [
+    {
+      "id": "BCN-00001",
+      "city": "Barcelona",
+      "hotel_name": "Hotel Arts Barcelona",
+      "reviewer_score": 9.6,
+      "score_label": "pos",
+      "positive_text": "The breakfast buffet was amazing and the staff were very friendly. Great view of the beach.",
+      "negative_text": "",
+      "review_date": "2017-05-12"
+    },
+    {
+      "id": "BCN-00002",
+      "city": "Barcelona",
+      "hotel_name": "H10 Casanova",
+      "reviewer_score": 7.1,
+      "score_label": "neu",
+      "positive_text": "Close to the metro station and Plaça Catalunya.",
+      "negative_text": "The air conditioning was noisy and the room was small.",
+      "review_date": "2016-09-03"
+    },
+    {
+      "id": "BCN-00003",
+      "city": "Barcelona",
+      "hotel_name": "NH Collection Barcelona Gran Hotel Calderon",
+      "reviewer_score": 4.2,
+      "score_label": "neg",
+      "positive_text": "Location near La Rambla.",
+      "negative_text": "Dirty bathroom, rude reception staff and no hot water.",
+      "review_date": "2016-02-20"
+    },
+    {
+      "id": "BCN-00004",
+      "city": "Barcelona",
+      "hotel_name": "Barceló Raval",
+      "reviewer_score": 8.8,
+      "score_label": "pos",
+      "positive_text": "Rooftop bar with a view of the Sagrada Familia. Comfortable bed.",
+      "negative_text": "Breakfast was expensive.",
+      "review_date": "2017-07-30"
+    },
+    {
+      "id": "MIL-00001",
+      "city": "Milan",
+      "hotel_name": "Hilton Milan",
+      "reviewer_score": 8.3,
+      "score_label": "neu",
+      "positive_text": "Very close to Milano Centrale, easy to reach the Duomo by metro.",
+      "negative_text": "The room service was slow.",
+      "review_date": "2017-03-14"
+    },
+    {
+      "id": "MIL-00002",
+      "city": "Milan",
+      "hotel_name": "Novotel Milano Nord Ca Granda",
+      "reviewer_score": 6.3,
+      "score_label": "neu",
+      "positive_text": "Free parking and a good gym.",
+      "negative_text": "Far from the city centre, the wifi kept dropping.",
+      "review_date": "2016-11-01"
+    },
+    {
+      "id": "MIL-00003",
+      "city": "Milan",
+      "hotel_name": "Hotel Principe di Savoia",
+      "reviewer_score": 9.8,
+      "score_label": "pos",
+      "positive_text": "Excellent service, beautiful room, perfect breakfast.",
+      "negative_text": "",
+      "review_date": "2017-06-18"
+    },
+    {
+      "id": "MIL-00004",
+      "city": "Milan",
+      "hotel_name": "ibis Milano Centro",
+      "reviewer_score": 5.0,
+      "score_label": "neg",
+      "positive_text": "",
+      "negative_text": "Tiny room, thin walls and a broken shower.",
+      "review_date": "2015-12-09"
+    },
+    {
+      "id": "PAR-00001",
+      "city": "Paris",
+      "hotel_name": "Pullman Paris Tour Eiffel",
+      "reviewer_score": 9.2,
+      "score_label": "pos",
+      "positive_text": "Amazing view of the Eiffel Tower from the balcony.",
+      "negative_text": "Breakfast buffet was crowded.",
+      "review_date": "2017-04-22"
+    },
+    {
+      "id": "PAR-00002",
+      "city": "Paris",
+      "hotel_name": "Mercure Paris Gare de Lyon TGV",
+      "reviewer_score": 7.5,
+      "score_label": "neu",
+      "positive_text": "Right next to Gare de Lyon, very convenient for the train.",
+      "negative_text": "Small bathroom.",
+      "review_date": "2016-08-15"
+    },
+    {
+      "id": "PAR-00003",
+      "city": "Paris",
+      "hotel_name": "Le Meurice",
+      "reviewer_score": 9.9,
+      "score_label": "pos",
+      "positive_text": "Wonderful staff, close to the Louvre and the Tuileries.",
+      "negative_text": "",
+      "review_date": "2017-01-05"
+    },
+    {
+      "id": "PAR-00004",
+      "city": "Paris",
+      "hotel_name": "Novotel Paris Les Halles",
+      "reviewer_score": 3.8,
+      "score_label": "neg",
+      "positive_text": "Good location near Châtelet metro.",
+      "negative_text": "The room smelled of smoke and the staff were unhelpful.",
+      "review_date": "2016-03-27"
+    }
+  ]
+}

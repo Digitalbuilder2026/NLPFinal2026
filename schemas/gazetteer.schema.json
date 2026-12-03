@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Digitalbuilder2026/NLPFinal2026/schemas/gazetteer.schema.json",
+  "title": "Gazetteer (web/public/data/gazetteer.json)",
+  "description": "Entities found by spaCy NER and the EntityRuler (hotel BRANDs, LANDMARKs, TRANSPORT) over the review sample plus hotel names from the dataset. Consumed by web/src/entities.js (masking) and scripts/mt/masking.py (ablation). Producer: scripts/build_nlp.py using scripts/nlp/spacy_part.py.",
+  "type": "object",
+  "required": ["version", "generated_at", "placeholder_format", "models", "stats", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "placeholder_format": { "const": "XENT{n}X" },
+    "models": {
+      "type": "object",
+      "description": "spaCy model name-version per language used, e.g. {\"en\": \"en_core_web_sm-3.8.0\"}.",
+      "propertyNames": { "enum": ["en", "es", "it", "fr"] },
+      "additionalProperties": { "type": "string" }
+    },
+    "stats": {
+      "type": "object",
+      "required": ["n_entries", "by_label", "by_source"],
+      "additionalProperties": false,
+      "properties": {
+        "n_entries": { "type": "integer", "minimum": 0 },
+        "by_label": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "by_source": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "required": ["text", "label", "city", "count", "source", "mask"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string", "minLength": 2, "maxLength": 80, "description": "Surface form to match (case-insensitive, word boundaries)." },
+          "label": {
+            "enum": ["BRAND", "LANDMARK", "TRANSPORT", "HOTEL", "GPE", "LOC", "FAC", "ORG"],
+            "description": "BRAND = hotel chain/brand (EntityRuler); LANDMARK = sights/venues (EntityRuler); TRANSPORT = named stations/lines/airports (EntityRuler); HOTEL = hotel name from the dataset Hotel_Name column; GPE/LOC/FAC/ORG = spaCy statistical NER."
+          },
+          "city": { "enum": ["Barcelona", "Milan", "Paris", null] },
+          "count": { "type": "integer", "minimum": 0, "description": "Mentions in the sample (reviews for HOTEL). Ruler seeds not seen in the sample keep count 0." },
+          "source": { "enum": ["ruler", "ner", "dataset"] },
+          "canonical": { "type": "string", "description": "Optional canonical name grouping variants (e.g. 'Tour Eiffel' -> 'Eiffel Tower')." },
+          "lang": { "enum": ["en", "es", "it", "fr", "any"], "description": "Optional language of the surface form; default any." },
+          "mask": { "type": "boolean", "description": "true = protect with a placeholder during translation. Generic words (e.g. 'Metro' alone) may be mask=false and only highlighted." }
+        }
+      }
+    }
+  }
+}

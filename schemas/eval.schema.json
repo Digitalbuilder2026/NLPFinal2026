@@ -1,0 +1,577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Digitalbuilder2026/NLPFinal2026/schemas/eval.schema.json",
+  "title": "Evaluation results (web/public/data/eval.json)",
+  "description": "E1 BLEU per direction (NLTK corpus_bleu, + chrF), E2 VADER vs. review labels, E3 entity-masking ablation, E4 gazetteer coverage. Producer: scripts/evaluate.py (evaluation-analyst). If HF_TOKEN is absent, Tatoeba is skipped and E1 uses the hand-written traveler pairs; a note says so.",
+  "type": "object",
+  "required": [
+    "version",
+    "generated_at",
+    "git_commit",
+    "notes",
+    "models",
+    "bleu",
+    "vader",
+    "masking_ablation",
+    "gazetteer_coverage"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+\\.[0-9]+$"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "git_commit": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "COMMIT_REF on Netlify, git rev-parse HEAD locally, null if unknown."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Plain-language caveats, e.g. 'HF_TOKEN not set: Tatoeba skipped; BLEU on 50 hand-written traveler pairs.'"
+    },
+    "models": {
+      "type": "object",
+      "required": [
+        "en-es",
+        "es-en",
+        "en-it",
+        "it-en",
+        "en-fr",
+        "fr-en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en-es": {
+          "$ref": "#/$defs/model_pair"
+        },
+        "es-en": {
+          "$ref": "#/$defs/model_pair"
+        },
+        "en-it": {
+          "$ref": "#/$defs/model_pair"
+        },
+        "it-en": {
+          "$ref": "#/$defs/model_pair"
+        },
+        "en-fr": {
+          "$ref": "#/$defs/model_pair"
+        },
+        "fr-en": {
+          "$ref": "#/$defs/model_pair"
+        }
+      }
+    },
+    "bleu": {
+      "type": "object",
+      "required": [
+        "test_set",
+        "tokenizer",
+        "smoothing",
+        "scale",
+        "directions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "test_set": {
+          "enum": [
+            "tatoeba",
+            "traveler_pairs",
+            "tatoeba+traveler_pairs"
+          ]
+        },
+        "tokenizer": {
+          "type": "string",
+          "examples": [
+            "nltk.word_tokenize (language-aware)"
+          ]
+        },
+        "smoothing": {
+          "type": "string",
+          "examples": [
+            "none (corpus_bleu)",
+            "SmoothingFunction().method1"
+          ]
+        },
+        "scale": {
+          "const": "0-100"
+        },
+        "directions": {
+          "$ref": "#/$defs/six_bleu"
+        }
+      }
+    },
+    "vader": {
+      "type": "object",
+      "required": [
+        "thresholds",
+        "segment_level",
+        "review_level"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "thresholds": {
+          "type": "object",
+          "required": [
+            "pos",
+            "neg"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "pos": {
+              "type": "number"
+            },
+            "neg": {
+              "type": "number"
+            }
+          }
+        },
+        "segment_level": {
+          "description": "Gold = which field the text came from (Positive_Review -> pos, Negative_Review -> neg). Binary: compound >= 0 -> pos else neg (state the rule in 'rule').",
+          "allOf": [
+            {
+              "$ref": "#/$defs/classification"
+            }
+          ],
+          "properties": {
+            "labels": {
+              "const": [
+                "neg",
+                "pos"
+              ]
+            }
+          }
+        },
+        "review_level": {
+          "description": "Gold = score_label from Reviewer_Score bands; prediction = VADER on positive_text + ' ' + negative_text with the thresholds.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/classification"
+            }
+          ],
+          "properties": {
+            "labels": {
+              "const": [
+                "neg",
+                "neu",
+                "pos"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "masking_ablation": {
+      "type": "object",
+      "required": [
+        "test_set",
+        "n_sentences",
+        "metric_note",
+        "directions",
+        "examples"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "test_set": {
+          "type": "string",
+          "examples": [
+            "traveler_pairs (hand-written, entity-bearing)"
+          ]
+        },
+        "n_sentences": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metric_note": {
+          "type": "string"
+        },
+        "directions": {
+          "type": "object",
+          "required": [
+            "en-es",
+            "es-en",
+            "en-it",
+            "it-en",
+            "en-fr",
+            "fr-en"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "en-es": {
+              "$ref": "#/$defs/ablation_row"
+            },
+            "es-en": {
+              "$ref": "#/$defs/ablation_row"
+            },
+            "en-it": {
+              "$ref": "#/$defs/ablation_row"
+            },
+            "it-en": {
+              "$ref": "#/$defs/ablation_row"
+            },
+            "en-fr": {
+              "$ref": "#/$defs/ablation_row"
+            },
+            "fr-en": {
+              "$ref": "#/$defs/ablation_row"
+            }
+          }
+        },
+        "examples": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": [
+              "direction",
+              "source",
+              "unmasked",
+              "masked"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "direction": {
+                "$ref": "#/$defs/direction"
+              },
+              "source": {
+                "type": "string"
+              },
+              "unmasked": {
+                "type": "string"
+              },
+              "masked": {
+                "type": "string"
+              },
+              "comment": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "gazetteer_coverage": {
+      "type": "object",
+      "required": [
+        "n_entries",
+        "by_label",
+        "test_mentions",
+        "recall_with_ruler",
+        "recall_ner_only"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "n_entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_label": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "test_mentions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Hand-labeled entity mentions in scripts/eval/traveler_pairs.json (English side)."
+        },
+        "recall_with_ruler": {
+          "$ref": "#/$defs/share"
+        },
+        "recall_ner_only": {
+          "$ref": "#/$defs/share"
+        }
+      }
+    },
+    "timing_seconds": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  },
+  "$defs": {
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "direction": {
+      "enum": [
+        "en-es",
+        "es-en",
+        "en-it",
+        "it-en",
+        "en-fr",
+        "fr-en"
+      ]
+    },
+    "model_pair": {
+      "type": "object",
+      "required": [
+        "build",
+        "browser"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "build": {
+          "type": "string",
+          "description": "e.g. Helsinki-NLP/opus-mt-en-es@<sha> (PyTorch, used for BLEU/ablation at build time)."
+        },
+        "browser": {
+          "type": "string",
+          "description": "e.g. Xenova/opus-mt-en-es@<sha> q8 (ONNX served from /models/)."
+        }
+      }
+    },
+    "bleu_row": {
+      "type": "object",
+      "required": [
+        "bleu",
+        "n",
+        "test_set"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bleu": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "chrf": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test_set": {
+          "enum": [
+            "tatoeba",
+            "traveler_pairs"
+          ]
+        },
+        "traveler_bleu": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "BLEU on traveler pairs when the main test_set is tatoeba."
+        }
+      }
+    },
+    "six_bleu": {
+      "type": "object",
+      "required": [
+        "en-es",
+        "es-en",
+        "en-it",
+        "it-en",
+        "en-fr",
+        "fr-en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en-es": {
+          "$ref": "#/$defs/bleu_row"
+        },
+        "es-en": {
+          "$ref": "#/$defs/bleu_row"
+        },
+        "en-it": {
+          "$ref": "#/$defs/bleu_row"
+        },
+        "it-en": {
+          "$ref": "#/$defs/bleu_row"
+        },
+        "en-fr": {
+          "$ref": "#/$defs/bleu_row"
+        },
+        "fr-en": {
+          "$ref": "#/$defs/bleu_row"
+        }
+      }
+    },
+    "per_label": {
+      "type": "object",
+      "required": [
+        "precision",
+        "recall",
+        "f1",
+        "support"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "precision": {
+          "$ref": "#/$defs/share"
+        },
+        "recall": {
+          "$ref": "#/$defs/share"
+        },
+        "f1": {
+          "$ref": "#/$defs/share"
+        },
+        "support": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "required": [
+        "labels",
+        "rule",
+        "n",
+        "accuracy",
+        "macro_f1",
+        "confusion",
+        "per_label"
+      ],
+      "properties": {
+        "labels": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "neg",
+              "neu",
+              "pos"
+            ]
+          }
+        },
+        "rule": {
+          "type": "string"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accuracy": {
+          "$ref": "#/$defs/share"
+        },
+        "macro_f1": {
+          "$ref": "#/$defs/share"
+        },
+        "confusion": {
+          "type": "array",
+          "description": "Rows = gold label, columns = predicted label, both in 'labels' order (sklearn.metrics.confusion_matrix convention).",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "per_label": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "neg",
+              "neu",
+              "pos"
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/per_label"
+          }
+        },
+        "score_bands": {
+          "type": "object",
+          "required": [
+            "neg_below",
+            "pos_at_or_above"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "neg_below": {
+              "type": "number"
+            },
+            "pos_at_or_above": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "ablation_row": {
+      "type": "object",
+      "required": [
+        "n",
+        "n_entities",
+        "entity_preservation_unmasked",
+        "entity_preservation_masked",
+        "placeholder_survival",
+        "fallback_rate",
+        "bleu_unmasked",
+        "bleu_masked"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n_entities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entity_preservation_unmasked": {
+          "$ref": "#/$defs/share",
+          "description": "Share of gold entity strings appearing verbatim in the output, condition A (no masking)."
+        },
+        "entity_preservation_masked": {
+          "$ref": "#/$defs/share",
+          "description": "Same metric, condition B (masking + fallback as in the browser)."
+        },
+        "placeholder_survival": {
+          "$ref": "#/$defs/share",
+          "description": "Share of placeholders that came back exactly once."
+        },
+        "fallback_rate": {
+          "$ref": "#/$defs/share",
+          "description": "Share of sentences where masking failed and the unmasked translation was used."
+        },
+        "bleu_unmasked": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "bleu_masked": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

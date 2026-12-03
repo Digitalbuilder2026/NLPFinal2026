@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Digitalbuilder2026/NLPFinal2026/schemas/insights.schema.json",
+  "title": "Per-city insights (web/public/data/insights.json)",
+  "description": "Aggregates only (no raw review text). nltk block from scripts/nlp/nltk_part.py, spacy block from scripts/nlp/spacy_part.py, composed by scripts/build_nlp.py. City data lives under 'cities' so the root can carry version/generated_at (approved deviation from the doc-07 sketch).",
+  "type": "object",
+  "required": ["version", "generated_at", "corpus", "models", "cities"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "corpus": {
+      "type": "object",
+      "required": ["dataset", "revision", "seed", "per_city", "n_reviews"],
+      "additionalProperties": false,
+      "properties": {
+        "dataset": { "type": "string" },
+        "revision": { "type": "string" },
+        "seed": { "type": "integer" },
+        "per_city": { "type": "integer", "minimum": 1 },
+        "n_reviews": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "models": {
+      "type": "object",
+      "required": ["nltk", "spacy"],
+      "additionalProperties": false,
+      "properties": {
+        "nltk": { "type": "string", "description": "NLTK version, e.g. '3.9.2'." },
+        "spacy": { "type": "string", "description": "spaCy pipeline, e.g. 'en_core_web_sm-3.8.0'." },
+        "vader_thresholds": {
+          "type": "object",
+          "required": ["pos", "neg"],
+          "additionalProperties": false,
+          "properties": { "pos": { "type": "number" }, "neg": { "type": "number" } }
+        }
+      }
+    },
+    "cities": {
+      "type": "object",
+      "required": ["Barcelona", "Milan", "Paris"],
+      "propertyNames": { "enum": ["Barcelona", "Milan", "Paris"] },
+      "additionalProperties": { "$ref": "#/$defs/city" }
+    }
+  },
+  "$defs": {
+    "score": { "type": "number", "minimum": -1, "maximum": 1 },
+    "share": { "type": "number", "minimum": 0, "maximum": 1 },
+    "term": {
+      "type": "object",
+      "required": ["term", "count"],
+      "additionalProperties": false,
+      "properties": {
+        "term": { "type": "string", "minLength": 1 },
+        "count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "terms": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/term" } },
+    "key_phrase": {
+      "type": "object",
+      "required": ["term", "count", "score", "measure", "n"],
+      "additionalProperties": false,
+      "properties": {
+        "term": { "type": "string", "minLength": 1 },
+        "count": { "type": "integer", "minimum": 0 },
+        "score": { "type": "number" },
+        "measure": { "enum": ["likelihood_ratio", "pmi", "chi_sq", "student_t"] },
+        "n": { "enum": [2, 3], "description": "2 = bigram, 3 = trigram." }
+      }
+    },
+    "sentiment_phrase": {
+      "type": "object",
+      "required": ["term", "count", "mean_compound"],
+      "additionalProperties": false,
+      "properties": {
+        "term": { "type": "string", "minLength": 1 },
+        "count": { "type": "integer", "minimum": 0 },
+        "mean_compound": { "$ref": "#/$defs/score" }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["text", "label", "count"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "label": { "enum": ["BRAND", "LANDMARK", "TRANSPORT", "HOTEL", "GPE", "LOC", "FAC", "ORG", "PERSON", "NORP"] },
+        "count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "entities": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/entity" } },
+    "aspect": {
+      "type": "object",
+      "required": ["aspect", "count", "mean_compound", "pos_share", "neg_share", "negative_field_share"],
+      "additionalProperties": false,
+      "properties": {
+        "aspect": { "type": "string", "minLength": 1, "description": "Lemmatized noun chunk without determiners/pronouns, e.g. 'breakfast buffet', 'air conditioning'." },
+        "count": { "type": "integer", "minimum": 0 },
+        "mean_compound": { "$ref": "#/$defs/score", "description": "Mean VADER compound of the sentences that mention the aspect." },
+        "pos_share": { "$ref": "#/$defs/share", "description": "Share of mentioning sentences with compound >= pos threshold." },
+        "neg_share": { "$ref": "#/$defs/share", "description": "Share of mentioning sentences with compound <= neg threshold." },
+        "negative_field_share": { "$ref": "#/$defs/share", "description": "Share of mentions that came from the Negative_Review field (dataset label)." }
+      }
+    },
+    "aspect_pair": {
+      "type": "object",
+      "required": ["modifier", "head", "count", "mean_compound"],
+      "additionalProperties": false,
+      "properties": {
+        "modifier": { "type": "string", "minLength": 1, "description": "amod/acomp adjective lemma, e.g. 'dirty'." },
+        "head": { "type": "string", "minLength": 1, "description": "Noun lemma, e.g. 'bathroom'." },
+        "count": { "type": "integer", "minimum": 0 },
+        "mean_compound": { "$ref": "#/$defs/score" }
+      }
+    },
+    "city": {
+      "type": "object",
+      "required": ["n_reviews", "avg_reviewer_score", "nltk", "vader", "spacy"],
+      "additionalProperties": false,
+      "properties": {
+        "n_reviews": { "type": "integer", "minimum": 0 },
+        "avg_reviewer_score": { "type": "number", "minimum": 0, "maximum": 10 },
+        "nltk": {
+          "type": "object",
+          "required": ["n_tokens", "top_words", "top_bigrams", "top_trigrams", "key_phrases", "pos_phrases", "neg_phrases"],
+          "additionalProperties": false,
+          "properties": {
+            "n_tokens": { "type": "integer", "minimum": 0 },
+            "top_words": { "$ref": "#/$defs/terms" },
+            "top_bigrams": { "$ref": "#/$defs/terms" },
+            "top_trigrams": { "$ref": "#/$defs/terms" },
+            "key_phrases": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/key_phrase" } },
+            "pos_phrases": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/sentiment_phrase" }, "description": "Praise: n-grams mined from sentences with VADER compound >= pos threshold." },
+            "neg_phrases": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/sentiment_phrase" }, "description": "Complaints: n-grams mined from sentences with VADER compound <= neg threshold." }
+          }
+        },
+        "vader": {
+          "type": "object",
+          "required": ["n_sentences", "mean_compound", "label_counts", "mean_compound_positive_field", "mean_compound_negative_field", "score_correlation"],
+          "additionalProperties": false,
+          "properties": {
+            "n_sentences": { "type": "integer", "minimum": 0 },
+            "mean_compound": { "$ref": "#/$defs/score" },
+            "label_counts": {
+              "type": "object",
+              "required": ["pos", "neu", "neg"],
+              "additionalProperties": false,
+              "properties": {
+                "pos": { "type": "integer", "minimum": 0 },
+                "neu": { "type": "integer", "minimum": 0 },
+                "neg": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "mean_compound_positive_field": { "$ref": "#/$defs/score" },
+            "mean_compound_negative_field": { "$ref": "#/$defs/score" },
+            "score_correlation": { "type": ["number", "null"], "minimum": -1, "maximum": 1, "description": "Pearson r between review-level VADER compound and Reviewer_Score; null if undefined." }
+          }
+        },
+        "spacy": {
+          "type": "object",
+          "required": ["entities", "brands", "landmarks", "transport", "aspects", "aspect_pairs"],
+          "additionalProperties": false,
+          "properties": {
+            "entities": { "$ref": "#/$defs/entities", "description": "Top statistical-NER entities (GPE/LOC/FAC/ORG/PERSON/NORP)." },
+            "brands": { "$ref": "#/$defs/entities", "description": "EntityRuler BRAND hits (hotel chains)." },
+            "landmarks": { "$ref": "#/$defs/entities", "description": "EntityRuler LANDMARK hits." },
+            "transport": { "$ref": "#/$defs/entities", "description": "EntityRuler TRANSPORT hits." },
+            "aspects": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/aspect" } },
+            "aspect_pairs": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/aspect_pair" } }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "models": {
+    "en-es": "Helsinki-NLP/opus-mt-en-es@EXAMPLE",
+    "en-it": "Helsinki-NLP/opus-mt-en-it@EXAMPLE",
+    "en-fr": "Helsinki-NLP/opus-mt-en-fr@EXAMPLE"
+  },
+  "categories": [
+    "basics",
+    "hotel",
+    "food",
+    "transport",
+    "directions",
+    "problems"
+  ],
+  "entries": [
+    {
+      "id": "p001",
+      "category": "transport",
+      "en": "Where is the train station?",
+      "lemmas": [
+        "where",
+        "be",
+        "the",
+        "train",
+        "station"
+      ],
+      "noun_chunks": [
+        "the train station"
+      ],
+      "translations": {
+        "es": "¿Dónde está la estación de tren?",
+        "it": "Dov'è la stazione ferroviaria?",
+        "fr": "Où est la gare ?"
+      },
+      "svg": "svg/p001.svg",
+      "source": "collocation:train station",
+      "evidence": {
+        "term": "train station",
+        "count": 412,
+        "city": null
+      }
+    },
+    {
+      "id": "p002",
+      "category": "hotel",
+      "en": "Is breakfast included in the price?",
+      "lemmas": [
+        "be",
+        "breakfast",
+        "include",
+        "in",
+        "the",
+        "price"
+      ],
+      "noun_chunks": [
+        "breakfast",
+        "the price"
+      ],
+      "translations": {
+        "es": "¿El desayuno está incluido en el precio?",
+        "it": "La colazione è inclusa nel prezzo?",
+        "fr": "Le petit-déjeuner est-il inclus dans le prix ?"
+      },
+      "svg": "svg/p002.svg",
+      "source": "collocation:breakfast included",
+      "evidence": {
+        "term": "breakfast included",
+        "count": 96,
+        "city": null
+      }
+    },
+    {
+      "id": "p003",
+      "category": "problems",
+      "en": "The air conditioning does not work.",
+      "lemmas": [
+        "the",
+        "air",
+        "conditioning",
+        "do",
+        "not",
+        "work"
+      ],
+      "noun_chunks": [
+        "The air conditioning"
+      ],
+      "translations": {
+        "es": "El aire acondicionado no funciona.",
+        "it": "L'aria condizionata non funziona.",
+        "fr": "La climatisation ne fonctionne pas."
+      },
+      "svg": "svg/p003.svg",
+      "source": "collocation:air conditioning",
+      "evidence": {
+        "term": "air conditioning",
+        "count": 530,
+        "city": null
+      }
+    },
+    {
+      "id": "p004",
+      "category": "directions",
+      "en": "How do I get to the Sagrada Familia?",
+      "lemmas": [
+        "how",
+        "do",
+        "i",
+        "get",
+        "to",
+        "the",
+        "sagrada",
+        "familia"
+      ],
+      "noun_chunks": [
+        "I",
+        "the Sagrada Familia"
+      ],
+      "translations": {
+        "es": "¿Cómo llego a la Sagrada Familia?",
+        "it": "Come arrivo alla Sagrada Familia?",
+        "fr": "Comment aller à la Sagrada Familia ?"
+      },
+      "svg": "svg/p004.svg",
+      "source": "ner:Sagrada Familia",
+      "evidence": {
+        "term": "Sagrada Familia",
+        "count": 41,
+        "city": "Barcelona"
+      }
+    },
+    {
+      "id": "p005",
+      "category": "basics",
+      "en": "Could you help me, please?",
+      "lemmas": [
+        "could",
+        "you",
+        "help",
+        "i",
+        "please"
+      ],
+      "noun_chunks": [
+        "you",
+        "me"
+      ],
+      "translations": {
+        "es": "¿Podría ayudarme, por favor?",
+        "it": "Potrebbe aiutarmi, per favore?",
+        "fr": "Pourriez-vous m'aider, s'il vous plaît ?"
+      },
+      "svg": "svg/p005.svg",
+      "source": "curated"
+    }
+  ]
+}

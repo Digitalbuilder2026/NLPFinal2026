@@ -1,0 +1,424 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "corpus": {
+    "dataset": "Dricz/515k-Hotel-Reviews-In-Europe",
+    "revision": "SYNTHETIC-EXAMPLE",
+    "seed": 2026,
+    "per_city": 3000,
+    "n_reviews": 9000
+  },
+  "models": {
+    "nltk": "3.9.2",
+    "spacy": "en_core_web_sm-3.8.0",
+    "vader_thresholds": {
+      "pos": 0.05,
+      "neg": -0.05
+    }
+  },
+  "cities": {
+    "Barcelona": {
+      "n_reviews": 3000,
+      "avg_reviewer_score": 8.42,
+      "nltk": {
+        "n_tokens": 114000,
+        "top_words": [
+          {
+            "term": "staff",
+            "count": 1210
+          },
+          {
+            "term": "location",
+            "count": 1102
+          },
+          {
+            "term": "room",
+            "count": 980
+          }
+        ],
+        "top_bigrams": [
+          {
+            "term": "friendly staff",
+            "count": 220
+          },
+          {
+            "term": "metro station",
+            "count": 180
+          }
+        ],
+        "top_trigrams": [
+          {
+            "term": "close to metro",
+            "count": 44
+          }
+        ],
+        "key_phrases": [
+          {
+            "term": "la rambla",
+            "count": 160,
+            "score": 812.4,
+            "measure": "likelihood_ratio",
+            "n": 2
+          },
+          {
+            "term": "metro station",
+            "count": 180,
+            "score": 640.2,
+            "measure": "likelihood_ratio",
+            "n": 2
+          }
+        ],
+        "pos_phrases": [
+          {
+            "term": "great location",
+            "count": 300,
+            "mean_compound": 0.71
+          }
+        ],
+        "neg_phrases": [
+          {
+            "term": "small room",
+            "count": 120,
+            "mean_compound": -0.32
+          }
+        ]
+      },
+      "vader": {
+        "n_sentences": 15800,
+        "mean_compound": 0.31,
+        "label_counts": {
+          "pos": 9400,
+          "neu": 3900,
+          "neg": 2500
+        },
+        "mean_compound_positive_field": 0.58,
+        "mean_compound_negative_field": -0.12,
+        "score_correlation": 0.41
+      },
+      "spacy": {
+        "entities": [
+          {
+            "text": "Barcelona",
+            "label": "GPE",
+            "count": 640
+          },
+          {
+            "text": "Catalonia",
+            "label": "GPE",
+            "count": 40
+          }
+        ],
+        "brands": [
+          {
+            "text": "NH",
+            "label": "BRAND",
+            "count": 18
+          },
+          {
+            "text": "H10",
+            "label": "BRAND",
+            "count": 15
+          }
+        ],
+        "landmarks": [
+          {
+            "text": "La Rambla",
+            "label": "LANDMARK",
+            "count": 112
+          },
+          {
+            "text": "Sagrada Familia",
+            "label": "LANDMARK",
+            "count": 41
+          }
+        ],
+        "transport": [
+          {
+            "text": "Metro",
+            "label": "TRANSPORT",
+            "count": 420
+          }
+        ],
+        "aspects": [
+          {
+            "aspect": "breakfast buffet",
+            "count": 88,
+            "mean_compound": 0.44,
+            "pos_share": 0.6,
+            "neg_share": 0.1,
+            "negative_field_share": 0.2
+          },
+          {
+            "aspect": "air conditioning",
+            "count": 150,
+            "mean_compound": -0.21,
+            "pos_share": 0.2,
+            "neg_share": 0.45,
+            "negative_field_share": 0.82
+          }
+        ],
+        "aspect_pairs": [
+          {
+            "modifier": "dirty",
+            "head": "bathroom",
+            "count": 22,
+            "mean_compound": -0.48
+          },
+          {
+            "modifier": "friendly",
+            "head": "staff",
+            "count": 210,
+            "mean_compound": 0.66
+          }
+        ]
+      }
+    },
+    "Milan": {
+      "n_reviews": 3000,
+      "avg_reviewer_score": 8.31,
+      "nltk": {
+        "n_tokens": 114000,
+        "top_words": [
+          {
+            "term": "staff",
+            "count": 1180
+          },
+          {
+            "term": "room",
+            "count": 1020
+          },
+          {
+            "term": "station",
+            "count": 700
+          }
+        ],
+        "top_bigrams": [
+          {
+            "term": "central station",
+            "count": 240
+          }
+        ],
+        "top_trigrams": [
+          {
+            "term": "close to station",
+            "count": 51
+          }
+        ],
+        "key_phrases": [
+          {
+            "term": "central station",
+            "count": 240,
+            "score": 900.1,
+            "measure": "likelihood_ratio",
+            "n": 2
+          }
+        ],
+        "pos_phrases": [
+          {
+            "term": "helpful staff",
+            "count": 210,
+            "mean_compound": 0.69
+          }
+        ],
+        "neg_phrases": [
+          {
+            "term": "noisy room",
+            "count": 80,
+            "mean_compound": -0.41
+          }
+        ]
+      },
+      "vader": {
+        "n_sentences": 15100,
+        "mean_compound": 0.29,
+        "label_counts": {
+          "pos": 9000,
+          "neu": 3800,
+          "neg": 2300
+        },
+        "mean_compound_positive_field": 0.56,
+        "mean_compound_negative_field": -0.13,
+        "score_correlation": 0.39
+      },
+      "spacy": {
+        "entities": [
+          {
+            "text": "Milan",
+            "label": "GPE",
+            "count": 700
+          }
+        ],
+        "brands": [
+          {
+            "text": "Hilton",
+            "label": "BRAND",
+            "count": 22
+          },
+          {
+            "text": "Novotel",
+            "label": "BRAND",
+            "count": 31
+          }
+        ],
+        "landmarks": [
+          {
+            "text": "Duomo",
+            "label": "LANDMARK",
+            "count": 98
+          }
+        ],
+        "transport": [
+          {
+            "text": "Milano Centrale",
+            "label": "TRANSPORT",
+            "count": 64
+          }
+        ],
+        "aspects": [
+          {
+            "aspect": "room service",
+            "count": 40,
+            "mean_compound": 0.12,
+            "pos_share": 0.4,
+            "neg_share": 0.25,
+            "negative_field_share": 0.5
+          }
+        ],
+        "aspect_pairs": [
+          {
+            "modifier": "small",
+            "head": "room",
+            "count": 130,
+            "mean_compound": -0.15
+          }
+        ]
+      }
+    },
+    "Paris": {
+      "n_reviews": 3000,
+      "avg_reviewer_score": 8.25,
+      "nltk": {
+        "n_tokens": 114000,
+        "top_words": [
+          {
+            "term": "room",
+            "count": 1300
+          },
+          {
+            "term": "staff",
+            "count": 1150
+          },
+          {
+            "term": "location",
+            "count": 990
+          }
+        ],
+        "top_bigrams": [
+          {
+            "term": "eiffel tower",
+            "count": 150
+          }
+        ],
+        "top_trigrams": [
+          {
+            "term": "view of eiffel",
+            "count": 30
+          }
+        ],
+        "key_phrases": [
+          {
+            "term": "eiffel tower",
+            "count": 150,
+            "score": 1020.7,
+            "measure": "likelihood_ratio",
+            "n": 2
+          }
+        ],
+        "pos_phrases": [
+          {
+            "term": "perfect location",
+            "count": 190,
+            "mean_compound": 0.74
+          }
+        ],
+        "neg_phrases": [
+          {
+            "term": "tiny room",
+            "count": 160,
+            "mean_compound": -0.36
+          }
+        ]
+      },
+      "vader": {
+        "n_sentences": 16200,
+        "mean_compound": 0.27,
+        "label_counts": {
+          "pos": 9100,
+          "neu": 4200,
+          "neg": 2900
+        },
+        "mean_compound_positive_field": 0.55,
+        "mean_compound_negative_field": -0.15,
+        "score_correlation": 0.37
+      },
+      "spacy": {
+        "entities": [
+          {
+            "text": "Paris",
+            "label": "GPE",
+            "count": 820
+          },
+          {
+            "text": "Louvre",
+            "label": "FAC",
+            "count": 28
+          }
+        ],
+        "brands": [
+          {
+            "text": "Novotel",
+            "label": "BRAND",
+            "count": 30
+          },
+          {
+            "text": "Mercure",
+            "label": "BRAND",
+            "count": 25
+          }
+        ],
+        "landmarks": [
+          {
+            "text": "Eiffel Tower",
+            "label": "LANDMARK",
+            "count": 120
+          }
+        ],
+        "transport": [
+          {
+            "text": "Gare de Lyon",
+            "label": "TRANSPORT",
+            "count": 33
+          }
+        ],
+        "aspects": [
+          {
+            "aspect": "metro station",
+            "count": 210,
+            "mean_compound": 0.35,
+            "pos_share": 0.5,
+            "neg_share": 0.08,
+            "negative_field_share": 0.1
+          }
+        ],
+        "aspect_pairs": [
+          {
+            "modifier": "tiny",
+            "head": "room",
+            "count": 140,
+            "mean_compound": -0.3
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Digitalbuilder2026/NLPFinal2026/schemas/lemmas.schema.json",
+  "title": "Lemma lexicon (web/public/data/lemmas_{en,es,it,fr}.json)",
+  "description": "Lowercased surface form -> spaCy lemma, UPOS and morphology. Producer: scripts/build_lemmas.py (spacy-expert). Consumer: Translate page word breakdown, Phrasebook lemma search.",
+  "type": "object",
+  "required": ["version", "generated_at", "lang", "model", "stats", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "lang": { "enum": ["en", "es", "it", "fr"] },
+    "model": { "type": "string", "examples": ["en_core_web_sm-3.8.0"] },
+    "stats": {
+      "type": "object",
+      "required": ["n_entries", "sources"],
+      "additionalProperties": false,
+      "properties": {
+        "n_entries": { "type": "integer", "minimum": 0 },
+        "sources": {
+          "type": "object",
+          "description": "How many entries came from each text source, e.g. {\"phrasebook\": 410, \"corpus_top_vocab\": 3000, \"eval_pairs\": 220}.",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "entries": {
+      "type": "object",
+      "maxProperties": 20000,
+      "propertyNames": { "minLength": 1, "maxLength": 40 },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["lemma", "pos"],
+        "additionalProperties": false,
+        "properties": {
+          "lemma": { "type": "string", "minLength": 1 },
+          "pos": { "enum": ["ADJ", "ADP", "ADV", "AUX", "CCONJ", "DET", "INTJ", "NOUN", "NUM", "PART", "PRON", "PROPN", "PUNCT", "SCONJ", "SYM", "VERB", "X"] },
+          "morph": { "type": "string", "description": "spaCy Token.morph as string, e.g. 'Gender=Fem|Number=Sing'. Empty string allowed." }
+        }
+      }
+    }
+  }
+}

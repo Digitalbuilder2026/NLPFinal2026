@@ -1,0 +1,272 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "git_commit": null,
+  "notes": [
+    "EXAMPLE values only, not real results.",
+    "HF_TOKEN not set: Tatoeba skipped; BLEU computed on the hand-written traveler pairs."
+  ],
+  "models": {
+    "en-es": {
+      "build": "Helsinki-NLP/opus-mt-en-es@EXAMPLE",
+      "browser": "Xenova/opus-mt-en-es@EXAMPLE q8"
+    },
+    "es-en": {
+      "build": "Helsinki-NLP/opus-mt-es-en@EXAMPLE",
+      "browser": "Xenova/opus-mt-es-en@EXAMPLE q8"
+    },
+    "en-it": {
+      "build": "Helsinki-NLP/opus-mt-en-it@EXAMPLE",
+      "browser": "Xenova/opus-mt-en-it@EXAMPLE q8"
+    },
+    "it-en": {
+      "build": "Helsinki-NLP/opus-mt-it-en@EXAMPLE",
+      "browser": "Xenova/opus-mt-it-en@EXAMPLE q8"
+    },
+    "en-fr": {
+      "build": "Helsinki-NLP/opus-mt-en-fr@EXAMPLE",
+      "browser": "Xenova/opus-mt-en-fr@EXAMPLE q8"
+    },
+    "fr-en": {
+      "build": "Helsinki-NLP/opus-mt-fr-en@EXAMPLE",
+      "browser": "Xenova/opus-mt-fr-en@EXAMPLE q8"
+    }
+  },
+  "bleu": {
+    "test_set": "traveler_pairs",
+    "tokenizer": "nltk.word_tokenize (language-aware)",
+    "smoothing": "none (corpus_bleu)",
+    "scale": "0-100",
+    "directions": {
+      "en-es": {
+        "bleu": 41.2,
+        "chrf": 61.2,
+        "n": 50,
+        "test_set": "traveler_pairs",
+        "traveler_bleu": null
+      },
+      "es-en": {
+        "bleu": 44.0,
+        "chrf": 64.0,
+        "n": 50,
+        "test_set": "traveler_pairs",
+        "traveler_bleu": null
+      },
+      "en-it": {
+        "bleu": 33.5,
+        "chrf": 53.5,
+        "n": 50,
+        "test_set": "traveler_pairs",
+        "traveler_bleu": null
+      },
+      "it-en": {
+        "bleu": 38.9,
+        "chrf": 58.9,
+        "n": 50,
+        "test_set": "traveler_pairs",
+        "traveler_bleu": null
+      },
+      "en-fr": {
+        "bleu": 36.1,
+        "chrf": 56.1,
+        "n": 50,
+        "test_set": "traveler_pairs",
+        "traveler_bleu": null
+      },
+      "fr-en": {
+        "bleu": 40.3,
+        "chrf": 60.3,
+        "n": 50,
+        "test_set": "traveler_pairs",
+        "traveler_bleu": null
+      }
+    }
+  },
+  "vader": {
+    "thresholds": {
+      "pos": 0.05,
+      "neg": -0.05
+    },
+    "segment_level": {
+      "labels": [
+        "neg",
+        "pos"
+      ],
+      "rule": "compound >= 0.05 -> pos, else neg",
+      "n": 2000,
+      "accuracy": 0.81,
+      "macro_f1": 0.8,
+      "confusion": [
+        [
+          720,
+          280
+        ],
+        [
+          100,
+          900
+        ]
+      ],
+      "per_label": {
+        "neg": {
+          "precision": 0.878,
+          "recall": 0.72,
+          "f1": 0.791,
+          "support": 1000
+        },
+        "pos": {
+          "precision": 0.763,
+          "recall": 0.9,
+          "f1": 0.826,
+          "support": 1000
+        }
+      }
+    },
+    "review_level": {
+      "labels": [
+        "neg",
+        "neu",
+        "pos"
+      ],
+      "rule": "compound >= 0.05 pos, <= -0.05 neg, else neu",
+      "n": 9000,
+      "accuracy": 0.52,
+      "macro_f1": 0.41,
+      "confusion": [
+        [
+          300,
+          100,
+          600
+        ],
+        [
+          200,
+          300,
+          1500
+        ],
+        [
+          300,
+          500,
+          5200
+        ]
+      ],
+      "per_label": {
+        "neg": {
+          "precision": 0.375,
+          "recall": 0.3,
+          "f1": 0.333,
+          "support": 1000
+        },
+        "neu": {
+          "precision": 0.333,
+          "recall": 0.15,
+          "f1": 0.207,
+          "support": 2000
+        },
+        "pos": {
+          "precision": 0.712,
+          "recall": 0.867,
+          "f1": 0.782,
+          "support": 6000
+        }
+      },
+      "score_bands": {
+        "neg_below": 6.0,
+        "pos_at_or_above": 8.5
+      }
+    }
+  },
+  "masking_ablation": {
+    "test_set": "traveler_pairs (hand-written, entity-bearing)",
+    "n_sentences": 50,
+    "metric_note": "Entity preservation = share of gold entity strings found verbatim in the output.",
+    "directions": {
+      "en-es": {
+        "n": 50,
+        "n_entities": 64,
+        "entity_preservation_unmasked": 0.78,
+        "entity_preservation_masked": 0.97,
+        "placeholder_survival": 0.95,
+        "fallback_rate": 0.04,
+        "bleu_unmasked": 40.2,
+        "bleu_masked": 41.2
+      },
+      "es-en": {
+        "n": 50,
+        "n_entities": 64,
+        "entity_preservation_unmasked": 0.78,
+        "entity_preservation_masked": 0.97,
+        "placeholder_survival": 0.95,
+        "fallback_rate": 0.04,
+        "bleu_unmasked": 43.0,
+        "bleu_masked": 44.0
+      },
+      "en-it": {
+        "n": 50,
+        "n_entities": 64,
+        "entity_preservation_unmasked": 0.78,
+        "entity_preservation_masked": 0.97,
+        "placeholder_survival": 0.95,
+        "fallback_rate": 0.04,
+        "bleu_unmasked": 32.5,
+        "bleu_masked": 33.5
+      },
+      "it-en": {
+        "n": 50,
+        "n_entities": 64,
+        "entity_preservation_unmasked": 0.78,
+        "entity_preservation_masked": 0.97,
+        "placeholder_survival": 0.95,
+        "fallback_rate": 0.04,
+        "bleu_unmasked": 37.9,
+        "bleu_masked": 38.9
+      },
+      "en-fr": {
+        "n": 50,
+        "n_entities": 64,
+        "entity_preservation_unmasked": 0.78,
+        "entity_preservation_masked": 0.97,
+        "placeholder_survival": 0.95,
+        "fallback_rate": 0.04,
+        "bleu_unmasked": 35.1,
+        "bleu_masked": 36.1
+      },
+      "fr-en": {
+        "n": 50,
+        "n_entities": 64,
+        "entity_preservation_unmasked": 0.78,
+        "entity_preservation_masked": 0.97,
+        "placeholder_survival": 0.95,
+        "fallback_rate": 0.04,
+        "bleu_unmasked": 39.3,
+        "bleu_masked": 40.3
+      }
+    },
+    "examples": [
+      {
+        "direction": "en-es",
+        "source": "How do I get to La Rambla from Plaça Catalunya?",
+        "unmasked": "¿Cómo llego a La Rambla desde la Plaza Cataluña?",
+        "masked": "¿Cómo llego a La Rambla desde Plaça Catalunya?",
+        "comment": "Masking kept the Catalan name."
+      }
+    ]
+  },
+  "gazetteer_coverage": {
+    "n_entries": 17,
+    "by_label": {
+      "LANDMARK": 7,
+      "TRANSPORT": 3,
+      "BRAND": 4,
+      "HOTEL": 1,
+      "FAC": 1,
+      "GPE": 1
+    },
+    "test_mentions": 80,
+    "recall_with_ruler": 0.91,
+    "recall_ner_only": 0.55
+  },
+  "timing_seconds": {
+    "bleu": 120.5,
+    "vader": 8.2,
+    "ablation": 95.0
+  }
+}

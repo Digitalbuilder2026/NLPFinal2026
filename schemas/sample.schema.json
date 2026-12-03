@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Digitalbuilder2026/NLPFinal2026/schemas/sample.schema.json",
+  "title": "Review sample (intermediate build file build/sample.json)",
+  "description": "Seeded sample of the 515K Hotel Reviews in Europe dataset for Barcelona, Milan and Paris. Produced by data-engineer (scripts/data/sample_reviews.py). Intermediate only: lives in build/ (git-ignored), is NEVER copied to web/public. Contains raw review text, so it must not be shipped.",
+  "type": "object",
+  "required": ["version", "generated_at", "source", "params", "cities", "counts", "reviews"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "required": ["dataset", "revision", "file", "license_note"],
+      "additionalProperties": false,
+      "properties": {
+        "dataset": { "type": "string", "examples": ["Dricz/515k-Hotel-Reviews-In-Europe"] },
+        "revision": { "type": "string", "description": "Exact HF revision used (commit sha or refs/convert/parquet + resolved sha)." },
+        "file": { "type": "string" },
+        "license_note": { "type": "string" }
+      }
+    },
+    "params": {
+      "type": "object",
+      "required": ["seed", "per_city", "score_bands"],
+      "additionalProperties": false,
+      "properties": {
+        "seed": { "type": "integer" },
+        "per_city": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "score_bands": {
+          "type": "object",
+          "required": ["neg_below", "pos_at_or_above"],
+          "additionalProperties": false,
+          "properties": {
+            "neg_below": { "type": "number" },
+            "pos_at_or_above": { "type": "number" }
+          }
+        }
+      }
+    },
+    "cities": {
+      "type": "array",
+      "items": { "enum": ["Barcelona", "Milan", "Paris"] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "counts": {
+      "type": "object",
+      "description": "Number of sampled reviews per city.",
+      "propertyNames": { "enum": ["Barcelona", "Milan", "Paris"] },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "reviews": {
+      "type": "array",
+      "maxItems": 30000,
+      "items": {
+        "type": "object",
+        "required": ["id", "city", "hotel_name", "reviewer_score", "score_label", "positive_text", "negative_text", "review_date"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^(BCN|MIL|PAR)-[0-9]{5}$" },
+          "city": { "enum": ["Barcelona", "Milan", "Paris"] },
+          "hotel_name": { "type": "string", "minLength": 1 },
+          "reviewer_score": { "type": "number", "minimum": 0, "maximum": 10 },
+          "score_label": { "enum": ["neg", "neu", "pos"], "description": "neg if reviewer_score < params.score_bands.neg_below; pos if >= pos_at_or_above; else neu." },
+          "positive_text": { "type": "string", "description": "Cleaned Positive_Review; empty string when the source says 'No Positive' or similar placeholder." },
+          "negative_text": { "type": "string", "description": "Cleaned Negative_Review; empty string when the source says 'No Negative' or similar placeholder." },
+          "review_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        }
+      }
+    }
+  }
+}

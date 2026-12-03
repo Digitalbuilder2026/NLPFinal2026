@@ -1,0 +1,164 @@
+{
+  "version": "1.0.0",
+  "generated_at": "2026-12-03T12:00:00Z",
+  "placeholder_format": "XENT{n}X",
+  "models": {
+    "en": "en_core_web_sm-3.8.0"
+  },
+  "stats": {
+    "n_entries": 17,
+    "by_label": {
+      "LANDMARK": 7,
+      "TRANSPORT": 3,
+      "BRAND": 4,
+      "HOTEL": 1,
+      "FAC": 1,
+      "GPE": 1
+    },
+    "by_source": {
+      "ruler": 14,
+      "dataset": 1,
+      "ner": 2
+    }
+  },
+  "entries": [
+    {
+      "text": "Sagrada Familia",
+      "label": "LANDMARK",
+      "city": "Barcelona",
+      "count": 41,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Sagrada Família",
+      "label": "LANDMARK",
+      "city": "Barcelona",
+      "count": 3,
+      "source": "ruler",
+      "mask": true,
+      "canonical": "Sagrada Familia"
+    },
+    {
+      "text": "La Rambla",
+      "label": "LANDMARK",
+      "city": "Barcelona",
+      "count": 112,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Plaça Catalunya",
+      "label": "LANDMARK",
+      "city": "Barcelona",
+      "count": 57,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Duomo",
+      "label": "LANDMARK",
+      "city": "Milan",
+      "count": 98,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Milano Centrale",
+      "label": "TRANSPORT",
+      "city": "Milan",
+      "count": 64,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Eiffel Tower",
+      "label": "LANDMARK",
+      "city": "Paris",
+      "count": 120,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Tour Eiffel",
+      "label": "LANDMARK",
+      "city": "Paris",
+      "count": 9,
+      "source": "ruler",
+      "mask": true,
+      "canonical": "Eiffel Tower"
+    },
+    {
+      "text": "Gare de Lyon",
+      "label": "TRANSPORT",
+      "city": "Paris",
+      "count": 33,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Metro",
+      "label": "TRANSPORT",
+      "city": null,
+      "count": 800,
+      "source": "ruler",
+      "mask": false
+    },
+    {
+      "text": "Hilton",
+      "label": "BRAND",
+      "city": null,
+      "count": 22,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Novotel",
+      "label": "BRAND",
+      "city": null,
+      "count": 31,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "NH",
+      "label": "BRAND",
+      "city": null,
+      "count": 18,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Barceló",
+      "label": "BRAND",
+      "city": null,
+      "count": 7,
+      "source": "ruler",
+      "mask": true
+    },
+    {
+      "text": "Hotel Arts Barcelona",
+      "label": "HOTEL",
+      "city": "Barcelona",
+      "count": 14,
+      "source": "dataset",
+      "mask": true
+    },
+    {
+      "text": "Louvre",
+      "label": "FAC",
+      "city": "Paris",
+      "count": 28,
+      "source": "ner",
+      "mask": true
+    },
+    {
+      "text": "Barcelona",
+      "label": "GPE",
+      "city": "Barcelona",
+      "count": 640,
+      "source": "ner",
+      "mask": true
+    }
+  ]
+}
