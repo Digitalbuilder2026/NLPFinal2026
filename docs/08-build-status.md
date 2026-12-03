@@ -25,7 +25,9 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 | W1 NLTK part + Pyodide runtime | done, committed |
 | W1 PYO self-hosted Pyodide + worker | done, committed |
 | W1 DATA sample (3×3000), Tatoeba fallback, 86 phrase seeds | done, committed |
-| W1 SPACY, MT, FE, EVAL | running / see git log |
+| W1 SPACY EntityRuler (476 patterns), aspects, lemmas, SVGs | done, committed |
+| W1 MT, FE, EVAL | running / see git log |
+| W2 DATA composer build_nlp.py | running |
 | W2a reviews R1 (DATA), R2 (NLTK), R6 (PYO) | running (started early: inputs ready) |
 | W2a composer + wiring + reviews R3, R4, R5, R7, R8 | pending (wait on SPACY, MT, FE, EVAL) |
 | W2b fixes | pending |
@@ -50,3 +52,4 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 - NLTK: synthetic 3,000-review city in 3.8 s (budget 20 s).
 - Pyodide self-hosted set 14.98 MB; nltk_data.zip 594 KiB; Node cold init ≈ 4.4 s; works offline.
 - Sample: 515,738 rows; Barcelona 60,085 / Milan 37,156 / Paris 59,350 after cleaning; parquet rev 8c0e3402…; sampling ≈ 4 s.
+- spaCy: 3 cities ≈ 30 s; Barcelona gazetteer 725 entries (full ≈ 1,500). Edit-tree lemmatizers (es/it/fr) need lowercased sentence-initial words (handled). GPE/LOC NER entries are `mask:false`. FE lemma lookup should try both spaCy and NLTK elision splits. Knowledge notes spacy-expert 02/04 show old contract shapes (update later).
