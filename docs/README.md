@@ -18,6 +18,7 @@ A text-based translator for English-speaking tourists going to Spanish-, Italian
 | 06 | [06-translation-models.md](06-translation-models.md) | Translation models (OPUS-MT) and how to evaluate them |
 | **07** | [**07-all-netlify-exam-architecture.md**](07-all-netlify-exam-architecture.md) | **FINAL architecture:** all-Netlify, exam scope (no Android). Build-time spaCy, runtime NLTK (Pyodide), in-browser translation (Transformers.js) |
 | — | [expert-roster.md](expert-roster.md) | **Agent team:** 11 expert agents (incl. Orchestrator, Meta, NLTK, spaCy), one-line jobs, and the shared-skills matrix |
+| — | [agent-brains.md](agent-brains.md) | Agent personas, personalities, models (opus/sonnet), skill wiring and knowledge packs. Agents live in `.claude/agents/`, skills in `.claude/skills/`, notes in `knowledge/`; see the root `CLAUDE.md` |
 
 ## Key decisions (TL;DR)
 1. **NLTK's job:** sentence/word tokenization (`punkt_tab`), stopword lists (EN/ES/IT/FR), **VADER** tone check (English only; pivot through the translation for ES/IT/FR), `FreqDist` + **collocations** to build the phrasebook, and BLEU for evaluation.
