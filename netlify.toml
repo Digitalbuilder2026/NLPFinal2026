@@ -12,6 +12,8 @@
   [build.environment]
     PYTHON_VERSION = "3.12"
     NODE_VERSION = "22"
+    # Plain HTTPS Hub downloads (no Xet hosts); build-only.
+    HF_HUB_DISABLE_XET = "1"
 
 # Keeps .cache/ and the big downloaded assets between builds (restore onPreBuild, save onPostBuild).
 # Local plugin = no npm install; see netlify/plugins/build-cache/index.js.
@@ -32,7 +34,7 @@
     # promote to Content-Security-Policy once Playwright is green. Nothing external is allowed:
     # 'wasm-unsafe-eval' = Pyodide / ONNX Runtime WASM, worker-src blob: = Transformers.js,
     # style 'unsafe-inline' = inline SVG charts, connect-src 'self' = fetches of /models, /data.
-    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 
 # Vite output is content-hashed.
 [[headers]]
@@ -40,32 +42,38 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
-# Large, versioned-by-path assets: cache for a year.
+# Unversioned paths (same URL, content can change between deploys): one week + revalidate, never immutable.
 [[headers]]
   for = "/models/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800, must-revalidate"
 
 [[headers]]
   for = "/pyodide/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800, must-revalidate"
 
 [[headers]]
   for = "/ort/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800, must-revalidate"
 
 [[headers]]
   for = "/nltk_data/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=604800, must-revalidate"
 
 # WebAssembly must be served as application/wasm for streaming compilation.
 [[headers]]
   for = "/*.wasm"
   [headers.values]
     Content-Type = "application/wasm"
+
+# ES modules (ONNX Runtime loader ort-*.mjs is imported as a module script/worker) need a JavaScript MIME type.
+[[headers]]
+  for = "/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
 
 [[headers]]
   for = "/pyodide/*.wasm"

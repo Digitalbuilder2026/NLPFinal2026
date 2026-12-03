@@ -11,7 +11,10 @@
 const DEFAULT_PATHS = [
   '.cache/pip',
   '.cache/nltk_data',
-  '.cache/huggingface',
+  // Not the whole .cache/huggingface: its Xenova snapshots (~700 MB) duplicate web/public/models, which is
+  // cached below and short-circuits fetch_models via the .revision stamp. Keep only what other steps re-read.
+  '.cache/huggingface/hub/datasets--Dricz--515k-Hotel-Reviews-In-Europe',
+  ...['en-es', 'es-en', 'en-it', 'it-en', 'en-fr', 'fr-en'].map((d) => `.cache/huggingface/hub/models--Helsinki-NLP--opus-mt-${d}`),
   '.cache/mt',
   '.cache/eval',
   '.cache/pyodide',
@@ -22,6 +25,7 @@ const DEFAULT_PATHS = [
 // Files whose change must invalidate a cached entry (pins live here).
 const DIGESTS = {
   '.cache/pip': ['requirements.txt'],
+  '.cache/huggingface/hub/datasets--Dricz--515k-Hotel-Reviews-In-Europe': ['scripts/data/sample_reviews.py'],
   'web/public/models': ['scripts/fetch_models.py', 'scripts/mt/marian.py'],
   'web/public/pyodide': ['scripts/fetch_pyodide.py'],
 }

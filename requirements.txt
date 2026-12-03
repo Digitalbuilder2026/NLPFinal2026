@@ -26,4 +26,7 @@ sentencepiece==0.2.3
 sacremoses==0.2.0
 scikit-learn==1.9.1
 jsonschema==4.26.0
+# jsonschema only checks the date-time format when this package is installed (FormatChecker in scripts/common.py).
+# https://python-jsonschema.readthedocs.io/en/stable/validate/#validating-formats
+rfc3339-validator==0.1.4
 pytest==9.2.0

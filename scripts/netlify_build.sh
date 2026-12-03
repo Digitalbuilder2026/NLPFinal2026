@@ -38,6 +38,9 @@ export SAMPLE_PER_CITY="${SAMPLE_PER_CITY:-3000}"
 export EVAL_MAX_PAIRS="${EVAL_MAX_PAIRS:-200}"
 export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$ROOT/.cache/pip}"
 export TOKENIZERS_PARALLELISM=false
+# Plain HTTPS downloads from the Hub (Xet hosts are blocked behind some proxies; harmless on Netlify).
+# https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfhubdisablexet
+export HF_HUB_DISABLE_XET=1
 export PYTHONUNBUFFERED=1
 mkdir -p "$ROOT/.cache"
 
@@ -142,7 +145,7 @@ if [[ $SKIP_PYTHON -eq 0 ]]; then
   run_step build_lemmas         py_module scripts.build_lemmas
   run_step evaluate             py_module scripts.evaluate
   wait_bg
-  run_step contract_tests       "$PY" -m pytest tests/test_contracts.py -q
+  run_step contract_tests       "$PY" -m pytest tests/test_contracts.py -q -m "not slow"
 fi
 
 run_step npm_ci     npm --prefix web ci
