@@ -24,7 +24,8 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 | W1 BUILD cache plugin / build script v1 / headers | done, committed |
 | W1 NLTK part + Pyodide runtime | done, committed |
 | W1 PYO self-hosted Pyodide + worker | done, committed |
-| W1 DATA, SPACY, MT, FE, EVAL | running / see git log |
+| W1 DATA sample (3×3000), Tatoeba fallback, 86 phrase seeds | done, committed |
+| W1 SPACY, MT, FE, EVAL | running / see git log |
 | W2a composer + wiring + reviews R1–R8 | pending |
 | W2b fixes | pending |
 | W3a full local build | pending |
@@ -41,6 +42,10 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 - **Netlify limits (BUILD research, low confidence):** no per-file cap found for ~60 MB ONNX files; free plan ≈ 300 credits/month, bandwidth 10–20 credits/GB. First real deploy is the D7 spike; fallback = ship 3 pairs first.
 - **Pyodide paths are unversioned** with immutable caching → stale cache risk on a version bump.
 
+- **HF downloads in this container:** set `HF_HUB_DISABLE_XET=1` before importing huggingface_hub (Xet host blocked by proxy).
+- **DATA:** Tatoeba TSV column layout unverified (gated, no token locally) — verify on first Netlify build; Kaggle CC0 license unverified; `build/tatoeba_pairs.json` has no schema; sample is ~59% `pos` → report VADER per class.
+
 ## Measured so far
 - NLTK: synthetic 3,000-review city in 3.8 s (budget 20 s).
 - Pyodide self-hosted set 14.98 MB; nltk_data.zip 594 KiB; Node cold init ≈ 4.4 s; works offline.
+- Sample: 515,738 rows; Barcelona 60,085 / Milan 37,156 / Paris 59,350 after cleaning; parquet rev 8c0e3402…; sampling ≈ 4 s.
