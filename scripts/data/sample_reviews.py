@@ -47,9 +47,42 @@ POS_AT_OR_ABOVE = 8.5
 OUT_PATH = BUILD_DIR / "sample.json"
 STATS_PATH = BUILD_DIR / "sample_stats.json"
 
-# Whole-field placeholders (compared lower-case, without surrounding punctuation/space).
-PLACEHOLDERS = {"no negative", "no positive", "nothing", "n a", "na", "n/a", "none"}
+# Bump when clean_text/prepare change in a way that alters sampled text; is_current compares it.
+# (Stored in build/sample_stats.json: schemas/sample.schema.json forbids extra keys in params/source.)
+CLEANING_VERSION = 2   # 2 = contraction restoration + extended placeholders
+
+# Whole-field placeholders (compared lower-case, without surrounding punctuation/space). Review R1 #3.
+PLACEHOLDERS = {
+    "no negative", "no positive", "nothing", "n a", "na", "n/a", "none", "nil", "nope",
+    "no complaints", "no complaint", "no comment", "no comments", "nothing really", "nothing at all",
+    "absolutely nothing", "nothing to dislike", "nothing to complain about", "nothing in particular",
+    "none really", "not applicable",
+}
 _WS = re.compile(r"\s+")
+
+# The source corpus has NO punctuation: apostrophes were replaced by a space ("wasn t", "it s", "i m").
+# Restoring them lets VADER see negation ("wasn't clean") and NLTK tokenize "n't" properly (R1 #2, R2 #2).
+# Only whitelisted stems are touched, so "hotel s" / "p m" / "the d" stay as they are.
+_NT_STEMS = "do|does|did|is|are|was|were|has|have|had|could|would|should|ca|wo|ai|need|must|might|sha"
+_NT = re.compile(rf"\b({_NT_STEMS})(n) (t)\b", re.IGNORECASE)          # didn t -> didn't, wo n t (won t) -> won't
+_CANT = re.compile(r"\b(can) t\b", re.IGNORECASE)                  # can t -> can't
+_PRON = r"i|you|we|they|he|she|it|that|there|who|what|here|where|how|let"
+_CONTR = [
+    (re.compile(rf"\b(i|you|we|they) (re|ve|ll|d)\b", re.IGNORECASE), lambda m: f"{m[1]}'{m[2]}"),
+    (re.compile(r"\b(i) (m)\b", re.IGNORECASE), lambda m: f"{m[1]}'{m[2]}"),
+    (re.compile(r"\b(he|she|it|that|there|who|what|here|where|how|let) (s|ll|d)\b", re.IGNORECASE),
+     lambda m: f"{m[1]}'{m[2]}"),
+    (re.compile(r"\b(would|could|should|might|must) (ve)\b", re.IGNORECASE), lambda m: f"{m[1]}'{m[2]}"),
+]
+
+
+def restore_contractions(text: str) -> str:
+    """'wasn t clean' -> "wasn't clean"; 'i m', 'we ve', 'it s', 'can t', 'won t' likewise (ASCII apostrophe)."""
+    text = _NT.sub(lambda m: f"{m[1]}{m[2]}'{m[3]}", text)
+    text = _CANT.sub(lambda m: f"{m[1]}'t", text)
+    for rx, fn in _CONTR:
+        text = rx.sub(fn, text)
+    return text
 
 
 # ---------------------------------------------------------------- pure functions (unit-tested)
@@ -67,14 +100,14 @@ def extract_city(address: str) -> str | None:
 
 
 def clean_text(value: Any) -> str:
-    """Strip, NFC, collapse whitespace; whole-field placeholders ('No Negative', 'Nothing', ...) -> ''."""
+    """Strip, NFC, collapse whitespace, restore contractions; whole-field placeholders -> ''."""
     if value is None or (isinstance(value, float) and value != value):
         return ""
     s = unicodedata.normalize("NFC", str(value))
     s = _WS.sub(" ", s).strip()
     if s.strip(" .!-_").lower() in PLACEHOLDERS:
         return ""
-    return s
+    return restore_contractions(s)
 
 
 def score_label(score: float, neg_below: float = NEG_BELOW, pos_at_or_above: float = POS_AT_OR_ABOVE) -> str:
@@ -166,13 +199,14 @@ def build_sample_obj(df: pd.DataFrame, per_city: int, seed: int, source: dict) -
 def load_raw() -> tuple[pd.DataFrame, dict]:
     """Download (cached in HF_HOME) and read the needed columns. Parquet first, CSV fallback."""
     from huggingface_hub import hf_hub_download
+    from huggingface_hub.errors import HfHubHTTPError  # https://huggingface.co/docs/huggingface_hub/package_reference/utilities
 
     try:
         path = hf_hub_download(repo_id=DATASET, repo_type="dataset", revision=PARQUET_SHA, filename=PARQUET_FILE)
         df = pd.read_parquet(path, engine="pyarrow", columns=COLUMNS)
         source = {"dataset": DATASET, "revision": f"{PARQUET_REF}@{PARQUET_SHA}", "file": PARQUET_FILE,
                   "license_note": LICENSE_NOTE}
-    except Exception as exc:  # network/format problem: fall back to the original CSV at the main commit
+    except (OSError, ValueError, ImportError, HfHubHTTPError) as exc:  # network/format problem -> original CSV
         print(f"[sample_reviews] parquet failed ({type(exc).__name__}: {exc}); falling back to CSV", file=sys.stderr)
         path = hf_hub_download(repo_id=DATASET, repo_type="dataset", revision=MAIN_SHA, filename=CSV_FILE)
         df = pd.read_csv(path, usecols=COLUMNS)
@@ -188,6 +222,8 @@ def is_current(per_city: int, seed: int) -> bool:
     if not OUT_PATH.exists():
         return False
     try:
+        if read_json(STATS_PATH).get("cleaning_version") != CLEANING_VERSION:
+            return False
         cur = read_json(OUT_PATH)
         return (cur["params"]["seed"] == seed and cur["params"]["per_city"] == per_city
                 and cur["params"]["score_bands"] == {"neg_below": NEG_BELOW, "pos_at_or_above": POS_AT_OR_ABOVE}
@@ -208,6 +244,7 @@ def run(per_city: int, seed: int, force: bool = False) -> None:
                     for lab in ("neg", "neu", "pos")} for c in CITIES}
         stats["score_label_distribution_sample"] = dist
         stats["params"] = obj["params"]
+        stats["cleaning_version"] = CLEANING_VERSION
         write_json(OUT_PATH, obj, schema="sample")
         write_json(STATS_PATH, stats)
         print(f"[sample_reviews] wrote {OUT_PATH} counts={obj['counts']}")

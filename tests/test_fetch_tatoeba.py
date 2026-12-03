@@ -27,3 +27,17 @@ def test_parse_and_select_pairs():
     assert pairs == ft.select_pairs(rows, "es", 10, 2026)       # deterministic
     assert pairs != ft.select_pairs(rows, "es", 10, 7)           # seed matters
     assert set(pairs[0]) == {"id", "en", "tgt"}
+
+
+def test_dedupe_target_side_and_u2028():
+    tsv = ("eng\tspa\tI like tea very much.\tMe gusta mucho el té.\n"
+           "eng\tspa\tI really like tea so much.\tMe gusta mucho el té.\n"          # same target: dropped
+           "eng\tspa\tLine one   line two here.\tUna frase con separador raro.\r\n")
+    rows = ft.parse_tsv(tsv)
+    assert len(rows) == 3 and rows[2][1].startswith("Una")   # U+2028 does not split a row
+    pairs = ft.select_pairs(rows, "es", 10, 2026)
+    assert len({p["tgt"].lower() for p in pairs}) == len(pairs) == 2
+
+
+def test_pinned_revision():
+    assert ft.REVISION == "f337793bd1dbb50077995b8df53e16bc58451f33"

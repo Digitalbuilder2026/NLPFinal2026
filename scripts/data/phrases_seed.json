@@ -1,607 +1,91 @@
 {
- "version": "1.0.0",
- "phrases": [
-  {
-   "category": "basics",
-   "en": "Good morning.",
-   "keywords": [
-    "friendly staff"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Thank you very much.",
-   "keywords": [
-    "thank much"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Excuse me, could you help me?",
-   "keywords": [
-    "helpful staff"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Do you speak English?",
-   "keywords": [
-    "speak english"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "I do not understand.",
-   "keywords": [
-    "speak english"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Could you speak more slowly, please?",
-   "keywords": [
-    "english speaking"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Could you repeat that, please?",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Yes, please.",
-   "keywords": [
-    "reception staff"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "No, thank you.",
-   "keywords": [
-    "friendly staff"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "I am sorry.",
-   "keywords": [
-    "sorry"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "How much does this cost?",
-   "keywords": [
-    "room service"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Do you accept credit cards?",
-   "keywords": [
-    "credit card"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Where is the restroom?",
-   "keywords": [
-    "small room"
-   ]
-  },
-  {
-   "category": "basics",
-   "en": "Could you write it down, please?",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "I have a reservation under the name Smith.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "What time is check-in?",
-   "keywords": [
-    "check time"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "What time is check-out?",
-   "keywords": [
-    "late check"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Is breakfast included?",
-   "keywords": [
-    "breakfast included"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Could I have a quiet room, please?",
-   "keywords": [
-    "quiet room"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "The air conditioning does not work.",
-   "keywords": [
-    "air conditioning"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Is there free wifi in the room?",
-   "keywords": [
-    "free wifi"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Could you store our luggage until the afternoon?",
-   "keywords": [
-    "late check"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "We need extra towels, please.",
-   "keywords": [
-    "extra bed"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Could we have a room with a view?",
-   "keywords": [
-    "room view"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Is there a safe in the room?",
-   "keywords": [
-    "room service"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Could you call a taxi for us?",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "The room is very small.",
-   "keywords": [
-    "small room"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Could you clean the room, please?",
-   "keywords": [
-    "room cleaning"
-   ]
-  },
-  {
-   "category": "hotel",
-   "en": "Could we have a double bed?",
-   "keywords": [
-    "double bed"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "A table for two, please.",
-   "keywords": [
-    "restaurant bar"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "Could we see the menu, please?",
-   "keywords": [
-    "breakfast buffet"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "What do you recommend?",
-   "keywords": [
-    "good food"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "I am vegetarian.",
-   "keywords": [
-    "gluten free"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "I am allergic to nuts.",
-   "keywords": [
-    "gluten free"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "The bill, please.",
-   "keywords": [
-    "credit card"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "Is service included?",
-   "keywords": [
-    "breakfast included"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "Could I have a glass of water?",
-   "keywords": [
-    "glass wine"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "The food was delicious.",
-   "keywords": [
-    "good food"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "Is the breakfast buffet open until ten?",
-   "keywords": [
-    "breakfast buffet"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "A coffee with milk, please.",
-   "keywords": [
-    "coffee tea"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "Do you have a table outside?",
-   "keywords": [
-    "restaurant bar"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "The food is cold.",
-   "keywords": [
-    "great food"
-   ]
-  },
-  {
-   "category": "food",
-   "en": "Do you have gluten-free dishes?",
-   "keywords": [
-    "gluten free"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Where is the nearest metro station?",
-   "keywords": [
-    "metro station"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "How do I get to the airport?",
-   "keywords": [
-    "get airport"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "One ticket to the city center, please.",
-   "keywords": [
-    "city center"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "What time is the next train?",
-   "keywords": [
-    "next train"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Where is the bus stop?",
-   "keywords": [
-    "bus stop"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Which platform does the train leave from?",
-   "keywords": [
-    "train station"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Could you take me to this address, please?",
-   "keywords": [
-    "public transport"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "How much is a taxi to the hotel?",
-   "keywords": [
-    "public transport"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Is there a shuttle to the airport?",
-   "keywords": [
-    "airport shuttle"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Where can I buy a metro ticket?",
-   "keywords": [
-    "metro stop"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Is the train station far from here?",
-   "keywords": [
-    "walking distance"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Does this bus go to the center?",
-   "keywords": [
-    "public transport"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "Where can I rent a bike?",
-   "keywords": [
-    "public transport"
-   ]
-  },
-  {
-   "category": "transport",
-   "en": "I need a taxi, please.",
-   "keywords": [
-    "public transport"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Where is the city center?",
-   "keywords": [
-    "city center"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "How far is it from here?",
-   "keywords": [
-    "walking distance"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Can I walk there?",
-   "keywords": [
-    "short walk"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Turn left at the corner.",
-   "keywords": [
-    "short walk"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Go straight ahead.",
-   "keywords": [
-    "short walk"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Is it near the hotel?",
-   "keywords": [
-    "near hotel"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Could you show me on the map?",
-   "keywords": [
-    "city center"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "I am lost.",
-   "keywords": [
-    "walking distance"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Where is the main square?",
-   "keywords": [
-    "city centre"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Where is the tourist information office?",
-   "keywords": [
-    "tourist attractions"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Is this the way to the old town?",
-   "keywords": [
-    "tourist attractions"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "How long does it take on foot?",
-   "keywords": [
-    "minutes walk"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Where is the nearest pharmacy?",
-   "keywords": [
-    "nearest metro"
-   ]
-  },
-  {
-   "category": "directions",
-   "en": "Is the beach far from here?",
-   "keywords": [
-    "close beach"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "I need a doctor.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "Please call the police.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "I lost my passport.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "My luggage has not arrived.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "The room is dirty.",
-   "keywords": [
-    "bad smell"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "The shower does not work.",
-   "keywords": [
-    "hot water"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "There is no hot water.",
-   "keywords": [
-    "hot water"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "The room is too noisy.",
-   "keywords": [
-    "noisy room"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "The heating does not work.",
-   "keywords": [
-    "heating room"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "I would like to make a complaint.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "Could I speak to the manager?",
-   "keywords": [
-    "hotel manager"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "My wallet was stolen.",
-   "keywords": [
-    "front desk"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "I need a refund.",
-   "keywords": [
-    "get refund"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "The wifi is not working.",
-   "keywords": [
-    "wifi connection"
-   ]
-  },
-  {
-   "category": "problems",
-   "en": "The bathroom is not clean.",
-   "keywords": [
-    "bathroom clean"
-   ]
-  }
- ]
+"version": "1.0.0",
+"phrases": [
+{"category": "basics", "en": "Good morning.", "keywords": []},
+{"category": "basics", "en": "Thank you very much.", "keywords": ["thank much"]},
+{"category": "basics", "en": "Excuse me, could you help me?", "keywords": ["helpful staff"]},
+{"category": "basics", "en": "Do you speak English?", "keywords": ["speak english", "english speaking"]},
+{"category": "basics", "en": "I do not understand.", "keywords": []},
+{"category": "basics", "en": "Could you speak more slowly, please?", "keywords": []},
+{"category": "basics", "en": "Could you repeat that, please?", "keywords": []},
+{"category": "basics", "en": "Yes, please.", "keywords": []},
+{"category": "basics", "en": "No, thank you.", "keywords": []},
+{"category": "basics", "en": "I am sorry.", "keywords": []},
+{"category": "basics", "en": "How much does this cost?", "keywords": []},
+{"category": "basics", "en": "Do you accept credit cards?", "keywords": ["credit card"]},
+{"category": "basics", "en": "Where is the restroom?", "keywords": []},
+{"category": "basics", "en": "Could you write it down, please?", "keywords": []},
+{"category": "hotel", "en": "I have a reservation under the name Smith.", "keywords": []},
+{"category": "hotel", "en": "What time is check-in?", "keywords": ["early check", "check time"]},
+{"category": "hotel", "en": "What time is check-out?", "keywords": ["late check"]},
+{"category": "hotel", "en": "Is breakfast included?", "keywords": ["breakfast included"]},
+{"category": "hotel", "en": "Could I have a quiet room, please?", "keywords": ["quiet room"]},
+{"category": "hotel", "en": "The air conditioning does not work.", "keywords": ["air conditioning"]},
+{"category": "hotel", "en": "Is there free wifi in the room?", "keywords": ["free wifi", "free wi", "wi fi"]},
+{"category": "hotel", "en": "Could you store our luggage until the afternoon?", "keywords": ["luggage storage", "store luggage"]},
+{"category": "hotel", "en": "We need extra towels, please.", "keywords": ["extra towels"]},
+{"category": "hotel", "en": "Could we have a room with a view?", "keywords": ["room view"]},
+{"category": "hotel", "en": "Is there a safe in the room?", "keywords": []},
+{"category": "hotel", "en": "Could you call a taxi for us?", "keywords": ["call taxi"]},
+{"category": "hotel", "en": "The room is very small.", "keywords": ["small room"]},
+{"category": "hotel", "en": "Could you clean the room, please?", "keywords": ["room cleaning", "clean room"]},
+{"category": "hotel", "en": "Could we have a double bed?", "keywords": ["double bed"]},
+{"category": "food", "en": "A table for two, please.", "keywords": []},
+{"category": "food", "en": "Could we see the menu, please?", "keywords": ["restaurant menu"]},
+{"category": "food", "en": "What do you recommend?", "keywords": []},
+{"category": "food", "en": "I am vegetarian.", "keywords": []},
+{"category": "food", "en": "I am allergic to nuts.", "keywords": []},
+{"category": "food", "en": "The bill, please.", "keywords": []},
+{"category": "food", "en": "Is service included?", "keywords": []},
+{"category": "food", "en": "Could I have a glass of water?", "keywords": []},
+{"category": "food", "en": "The food was delicious.", "keywords": ["delicious food", "food delicious"]},
+{"category": "food", "en": "Is the breakfast buffet open until ten?", "keywords": ["breakfast buffet"]},
+{"category": "food", "en": "A coffee with milk, please.", "keywords": ["coffee tea"]},
+{"category": "food", "en": "Do you have a table outside?", "keywords": []},
+{"category": "food", "en": "The food is cold.", "keywords": []},
+{"category": "food", "en": "Do you have gluten-free dishes?", "keywords": ["gluten free"]},
+{"category": "transport", "en": "Where is the nearest metro station?", "keywords": ["metro station"]},
+{"category": "transport", "en": "How do I get to the airport?", "keywords": []},
+{"category": "transport", "en": "One ticket to the city center, please.", "keywords": []},
+{"category": "transport", "en": "What time is the next train?", "keywords": ["next train"]},
+{"category": "transport", "en": "Where is the bus stop?", "keywords": ["bus stop"]},
+{"category": "transport", "en": "Which platform does the train leave from?", "keywords": ["train station"]},
+{"category": "transport", "en": "Could you take me to this address, please?", "keywords": []},
+{"category": "transport", "en": "How much is a taxi to the hotel?", "keywords": []},
+{"category": "transport", "en": "Is there a shuttle to the airport?", "keywords": ["airport shuttle"]},
+{"category": "transport", "en": "Where can I buy a metro ticket?", "keywords": []},
+{"category": "transport", "en": "Is the train station far from here?", "keywords": ["train station"]},
+{"category": "transport", "en": "Does this bus go to the center?", "keywords": []},
+{"category": "transport", "en": "Where can I rent a bike?", "keywords": []},
+{"category": "transport", "en": "I need a taxi, please.", "keywords": ["call taxi"]},
+{"category": "directions", "en": "Where is the city center?", "keywords": ["city center", "city centre"]},
+{"category": "directions", "en": "How far is it from here?", "keywords": ["walking distance"]},
+{"category": "directions", "en": "Can I walk there?", "keywords": ["walking distance", "short walk"]},
+{"category": "directions", "en": "Turn left at the corner.", "keywords": []},
+{"category": "directions", "en": "Go straight ahead.", "keywords": []},
+{"category": "directions", "en": "Is it near the hotel?", "keywords": ["near hotel"]},
+{"category": "directions", "en": "Could you show me on the map?", "keywords": []},
+{"category": "directions", "en": "I am lost.", "keywords": []},
+{"category": "directions", "en": "Where is the main square?", "keywords": []},
+{"category": "directions", "en": "Where is the tourist information office?", "keywords": ["tourist information"]},
+{"category": "directions", "en": "Is this the way to the old town?", "keywords": ["old town"]},
+{"category": "directions", "en": "How long does it take on foot?", "keywords": ["minutes walk"]},
+{"category": "directions", "en": "Where is the nearest pharmacy?", "keywords": []},
+{"category": "directions", "en": "Is the beach far from here?", "keywords": ["close beach"]},
+{"category": "problems", "en": "I need a doctor.", "keywords": []},
+{"category": "problems", "en": "Please call the police.", "keywords": []},
+{"category": "problems", "en": "I lost my passport.", "keywords": []},
+{"category": "problems", "en": "My luggage has not arrived.", "keywords": []},
+{"category": "problems", "en": "The room is dirty.", "keywords": ["room dirty"]},
+{"category": "problems", "en": "The shower does not work.", "keywords": []},
+{"category": "problems", "en": "There is no hot water.", "keywords": ["hot water"]},
+{"category": "problems", "en": "The room is too noisy.", "keywords": ["room noisy"]},
+{"category": "problems", "en": "The heating does not work.", "keywords": []},
+{"category": "problems", "en": "I would like to make a complaint.", "keywords": []},
+{"category": "problems", "en": "Could I speak to the manager?", "keywords": ["hotel manager"]},
+{"category": "problems", "en": "My wallet was stolen.", "keywords": []},
+{"category": "problems", "en": "I need a refund.", "keywords": []},
+{"category": "problems", "en": "The wifi is not working.", "keywords": ["wifi connection", "wifi working", "wi fi"]},
+{"category": "problems", "en": "The bathroom is not clean.", "keywords": ["bathroom clean", "clean bathroom"]}
+]
 }

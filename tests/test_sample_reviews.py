@@ -93,3 +93,44 @@ def test_different_seed_changes_sample():
 
 def test_per_city_capped_by_available_rows():
     assert sum(_obj(per_city=1000)["counts"].values()) <= 3 * 12
+
+
+# ------------------------------------------------ W2b: contractions, placeholders, cleaning_version
+@pytest.mark.parametrize("raw,clean", [
+    ("wasn t clean", "wasn't clean"),
+    ("The room didn t have a kettle and we couldn t sleep", "The room didn't have a kettle and we couldn't sleep"),
+    ("can t complain, won t return, ain t bad", "can't complain, won't return, ain't bad"),
+    ("i m happy and we ve been, you re great, it s nice, that s all", "i'm happy and we've been, you're great, it's nice, that's all"),
+    ("I d say they ll come and he d go; would ve", "I'd say they'll come and he'd go; would've"),
+    ("Don t go, DIDN T work", "Don't go, DIDN'T work"),
+    ("hotel s lobby at 5 p m and the d", "hotel s lobby at 5 p m and the d"),   # not whitelisted: untouched
+    ("didn't already", "didn't already"),                                       # idempotent
+])
+def test_restore_contractions(raw, clean):
+    assert sr.restore_contractions(raw) == clean
+    assert sr.restore_contractions(clean) == clean
+
+
+def test_clean_text_restores_contractions_and_nfc():
+    assert sr.clean_text("  wasn t   clean ") == "wasn't clean"
+
+
+@pytest.mark.parametrize("raw", ["No complaints", "nil", "Nothing really", "Nothing at all.", "absolutely nothing",
+                                 "No Comment", "Nothing to complain about", "N/A"])
+def test_more_placeholders(raw):
+    assert sr.clean_text(raw) == ""
+
+
+def test_is_current_checks_cleaning_version(tmp_path, monkeypatch):
+    src = {"dataset": sr.DATASET, "revision": sr.expected_revision(), "file": sr.PARQUET_FILE, "license_note": "t"}
+    df, _ = sr.prepare(_frame())
+    obj = sr.build_sample_obj(df, 5, 2026, src)
+    monkeypatch.setattr(sr, "OUT_PATH", tmp_path / "sample.json")
+    monkeypatch.setattr(sr, "STATS_PATH", tmp_path / "sample_stats.json")
+    (tmp_path / "sample.json").write_text(json.dumps(obj), encoding="utf-8")
+    (tmp_path / "sample_stats.json").write_text(json.dumps({"cleaning_version": sr.CLEANING_VERSION}), encoding="utf-8")
+    assert sr.is_current(5, 2026)
+    (tmp_path / "sample_stats.json").write_text(json.dumps({"cleaning_version": sr.CLEANING_VERSION - 1}), encoding="utf-8")
+    assert not sr.is_current(5, 2026)
+    (tmp_path / "sample_stats.json").unlink()
+    assert not sr.is_current(5, 2026)
