@@ -207,7 +207,11 @@ def run_bleu(pairs: list[dict], tatoeba: dict | None, translate: MemoTranslator,
             "as an uncontaminated check.")
     block = {
         "test_set": "tatoeba+traveler_pairs" if used_tatoeba else "traveler_pairs",
-        "tokenizer": "nltk.word_tokenize (language-aware, Punkt + Treebank, Romance elisions split), lowercased",
+        # Mirrors scripts.nlp.nltk_part._bleu_tokens / corpus_chrf_score after R2 #4/#5 (NFC, lowercase,
+        # leading/trailing inverted marks split off).
+        "tokenizer": ("BLEU: NFC + lowercase + nltk.word_tokenize (language-aware Punkt + Treebank; Romance "
+                      "elisions and Spanish inverted marks split off). chrF: NFC + lowercase strings, NLTK chrF "
+                      "(beta=3, character 1-6-grams, sentence-averaged)"),
         "smoothing": "SmoothingFunction().method1 (corpus_bleu, pooled n-gram counts)",
         "scale": "0-100",
         "directions": directions,
@@ -258,8 +262,8 @@ def run_vader(sample: dict, nltk_part, seed: int) -> dict:
     y_pred = ["pos" if nltk_part.vader(t)["compound"] >= t_pos else "neg" for t in pos_s + neg_s]
     segment = classification_block(
         y_true, y_pred, ["neg", "pos"],
-        f"compound >= {t_pos} -> pos, else neg (balanced: {k} Positive_Review + {k} Negative_Review "
-        f"fields, seed {seed})")
+        f"compound >= {t_pos} -> pos, else neg (field level, balanced: {k} Positive_Review + {k} "
+        f"Negative_Review fields, seed {seed})")
 
     r_true, r_pred = [], []
     for r in reviews:
@@ -436,9 +440,10 @@ def build_eval(pairs_doc: dict, sample: dict, gazetteer: dict, tatoeba: dict | N
             notes.insert(0, f"Tatoeba not used ({tatoeba_reason}); BLEU on {n} hand-written traveler pairs.")
         notes.append("The traveler pairs and their references were written by the project team, so they "
                      "reflect one acceptable translation each; BLEU penalises other valid wordings.")
-    notes.append("BLEU and chrF are computed with NLTK on lowercased nltk.word_tokenize tokens (corpus-level, "
-                 "4-gram, smoothing method1), so they are not directly comparable with sacreBLEU scores on "
-                 "the model cards.")
+    notes.append("BLEU is NLTK corpus_bleu on NFC-normalised, lowercased nltk.word_tokenize tokens (4-gram, "
+                 "pooled counts, smoothing method1). chrF is NLTK chrF (beta=3, sentence-averaged) on "
+                 "NFC-normalised, lowercased text; unlike sacreBLEU's chrF it averages per-sentence scores. "
+                 "Neither is directly comparable with the sacreBLEU scores on the model cards.")
     notes.append("Scores come from the PyTorch Helsinki-NLP models run at build time; the browser uses the "
                  "8-bit quantized Xenova ONNX ports of the same models, whose output can differ slightly.")
 
@@ -447,12 +452,18 @@ def build_eval(pairs_doc: dict, sample: dict, gazetteer: dict, tatoeba: dict | N
     timing["vader"] = round(t.elapsed, 1)
     notes.append("VADER is an English lexicon; the reviews are English, so E2 measures VADER itself, not "
                  "translation. In the app, ES/IT/FR input is scored on its English translation (pivot).")
+    notes.append("E2 segment level is field level: each item is one whole Positive_Review or Negative_Review "
+                 "field. The 515K corpus ships without sentence punctuation (no . ! ? or commas), so fields "
+                 "cannot be split into sentences and VADER gets no help from punctuation emphasis such as "
+                 "'!'.")
 
     with Timer("evaluate:ablation") as t:
         ablation = run_ablation(pairs, gazetteer.get("entries", []), translate, nltk_part, masking, cap, seed)
     timing["ablation"] = round(t.elapsed, 1)
     notes.append("Masking copies the source spelling of a protected name into the output; when the expected "
-                 "target form differs (Eiffel Tower -> Torre Eiffel), masking can lower entity preservation.")
+                 "target form differs (Eiffel Tower -> Torre Eiffel), masking can lower entity preservation. "
+                 "Gazetteer entries with a translatable common noun are therefore mask:false (highlight only) "
+                 "and are left to the model in both conditions.")
 
     with Timer("evaluate:coverage") as t:
         coverage = run_coverage(pairs, gazetteer)

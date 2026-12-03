@@ -354,6 +354,35 @@ def test_traveler_pairs_contract():
         assert "!" not in p["fr"] or " !" in p["fr"]
 
 
+# Descriptive names that R4 #2 / #1 turn (or may turn) into mask:false. The ablation must still have
+# >= 50 sentences per SOURCE language with a masked hit even if every one of these is highlight-only.
+DESCRIPTIVE = {x.casefold() for x in (
+    "Eiffel Tower", "Torre Eiffel", "Tour Eiffel", "La Tour Eiffel", "Gothic Quarter", "Barrio Gótico",
+    "Latin Quarter", "Quartier Latin", "Arc de Triomphe", "Arco del Triunfo", "Arco di Trionfo",
+    "The Last Supper", "Last Supper", "Il Cenacolo", "Malpensa Airport", "Linate Airport", "Orly Airport",
+    "Charles de Gaulle Airport", "Aeroporto di Malpensa", "Aeroporto di Linate", "Aéroport d'Orly",
+    "Brera district", "Musée d'Orsay", "Museo d'Orsay", "Piazza del Duomo", "Duomo", "Il Duomo", "La Scala",
+    "Teatro alla Scala", "Galleria Vittorio Emanuele II", "Castello Sforzesco", "Milano Centrale",
+    "Gare de Lyon", "Gare du Nord", "Gare Montparnasse", "Barcelona Sants", "Seine", "Champs-Élysées",
+    "Plaça Catalunya", "Casa Batlló", "Park Güell", "Porta Venezia", "RER", "Notre-Dame", "Sacré-Cœur")}
+
+
+def test_traveler_pairs_masked_hits_per_source_language():
+    """R4: >= 50 sentences per source language contain a MASKED gazetteer hit (EntityRuler patterns,
+    pessimistic: descriptive names forced to mask:false)."""
+    masking = pytest.importorskip("scripts.mt.masking")
+    patterns = json.loads((ROOT / "scripts" / "nlp" / "entity_patterns.json").read_text(encoding="utf-8"))
+    entries = [{"text": p["pattern"], "label": p["label"], "city": p.get("city"),
+                "mask": bool(p.get("mask")) and p["pattern"].casefold() not in DESCRIPTIVE}
+               for p in patterns["patterns"]]
+    entries.extend({"text": t, "label": "HOTEL", "city": c, "mask": True} for t, c in (
+        ("Hotel Arts Barcelona", "Barcelona"), ("Hilton Milan", "Milan"),
+        ("Hotel Principe di Savoia", "Milan")))
+    for lang in ("en", "es", "it", "fr"):
+        hits = [p["id"] for p in _pairs() if masking.find_entities(p[lang], entries)]
+        assert len(hits) >= 50, (lang, len(hits))
+
+
 # --------------------------------------------------------------------------- Evaluation page copy
 
 def test_evaluation_content_module():
