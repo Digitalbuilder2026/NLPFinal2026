@@ -26,7 +26,8 @@ Live progress of the build in [08-build-plan.md](08-build-plan.md). If the sessi
 | W1 PYO self-hosted Pyodide + worker | done, committed |
 | W1 DATA sample (3×3000), Tatoeba fallback, 86 phrase seeds | done, committed |
 | W1 SPACY, MT, FE, EVAL | running / see git log |
-| W2a composer + wiring + reviews R1–R8 | pending |
+| W2a reviews R1 (DATA), R2 (NLTK), R6 (PYO) | running (started early: inputs ready) |
+| W2a composer + wiring + reviews R3, R4, R5, R7, R8 | pending (wait on SPACY, MT, FE, EVAL) |
 | W2b fixes | pending |
 | W3a full local build | pending |
 | W3b QA run, eval check, FE polish, README | pending |
