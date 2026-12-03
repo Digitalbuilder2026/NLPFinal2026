@@ -1,18 +1,26 @@
 # Local environments and caches
 .venv/
 .cache/
+build/
 __pycache__/
 *.pyc
-node_modules/
+.pytest_cache/
+
+# Node
+web/node_modules/
+web/dist/
+tests/e2e/node_modules/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
 
 # Generated build assets (CLAUDE.md: never commit)
+web/public/data/
 web/public/models/
 web/public/pyodide/
 web/public/nltk_data/
 web/public/ort/
-web/public/data/
-web/dist/
-build/
 
-# Secrets
+# Netlify CLI state, secrets, logs
+.netlify/
 .env
+*.log

@@ -1,0 +1,29 @@
+# Build-time Python dependencies (Python 3.12). Pins are exact: see build-reproducibility.
+# Docs: https://docs.netlify.com/build/configure-builds/manage-dependencies/#python
+#       https://pip.pypa.io/en/stable/reference/requirements-file-format/
+
+# CPU-only torch: avoids the multi-GB CUDA wheel from PyPI (https://pytorch.org/get-started/locally/).
+# The +cpu local version only exists on this index, so pip cannot pick the CUDA build.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+
+nltk==3.10.4
+spacy==3.8.18
+
+# spaCy models 3.8.0 are compatible with spaCy 3.8.x (https://spacy.io/usage/models#download-pip).
+# sha256 fragments make pip verify the wheel.
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85
+es_core_news_sm @ https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl#sha256=e451a83d6df79b87e9eed0cb553f03e99e36a3bab18a7b79f0dcfd1fdf875e12
+it_core_news_sm @ https://github.com/explosion/spacy-models/releases/download/it_core_news_sm-3.8.0/it_core_news_sm-3.8.0-py3-none-any.whl#sha256=3f617bf9a8ae0418953cf1fbf014e10272684c4229e882a7fd748b637d0100bf
+fr_core_news_sm @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl#sha256=7d6ad14cd5078e53147bfbf70fb9d433c6a3865b695fda2657140bbc59a27e29
+
+pandas==3.1.2
+pyarrow==26.0.1
+huggingface_hub==2.5.0
+# MarianMTModel / MarianTokenizer (build-time phrasebook + eval translation)
+transformers==5.25.1
+sentencepiece==0.2.3
+sacremoses==0.2.0
+scikit-learn==1.9.1
+jsonschema==4.26.0
+pytest==9.2.0

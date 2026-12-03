@@ -1,0 +1,56 @@
+# Netlify config. Reference: https://docs.netlify.com/build/configure-builds/file-based-configuration/
+# Dependencies/versions: https://docs.netlify.com/build/configure-builds/manage-dependencies/
+# Headers: https://docs.netlify.com/manage/routing/headers/
+# No [functions] and no redirects: static site only (docs/07).
+
+[build]
+  # One command locally and on Netlify. Python (build only) then Node/Vite.
+  command = "bash scripts/netlify_build.sh"
+  publish = "web/dist"
+
+  [build.environment]
+    PYTHON_VERSION = "3.12"
+    NODE_VERSION = "22"
+
+# Large, versioned-by-path assets: cache for a year.
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/pyodide/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/ort/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/nltk_data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# WebAssembly must be served as application/wasm for streaming compilation.
+[[headers]]
+  for = "/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+[[headers]]
+  for = "/pyodide/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+[[headers]]
+  for = "/ort/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+# Build-generated JSON/SVG: short cache so redeploys show up quickly.
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300"

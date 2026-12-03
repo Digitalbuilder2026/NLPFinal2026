@@ -1,0 +1,19 @@
+{
+  "name": "traveler-translator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "fixtures": "node scripts/copy-fixtures.mjs",
+    "prebuild": "node scripts/copy-ort.mjs",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}
