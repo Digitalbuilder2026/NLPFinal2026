@@ -77,6 +77,7 @@ MOJIBAKE_REPAIRS = [
     (re.compile(r"\bLi ge\b"), "Li\u00e8ge"),
     (re.compile(r"\bGr cia\b"), "Gr\u00e0cia"),
     (re.compile(r"\bCol n\b"), "Col\u00f3n"),
+    (re.compile(r"\bBarcel\b"), "Barcel\u00f3"),        # "Barcel Raval" -> "Barcel\u00f3 Raval" (hotel brand + district)
 ]
 HOTEL_FUNCTION_WORDS = {
     "de", "du", "la", "le", "les", "des", "et", "by", "a", "el", "al", "di", "da", "of", "the", "and", "in", "on",
@@ -192,11 +193,53 @@ def model_id(nlp) -> str:
 
 _WS = re.compile(r"\s+")
 
+# --------------------------------------------------------------------------- leading articles (W3c-SPACY-2)
+# A gazetteer text that starts with a determiner ("the Westin", "il Duomo", "la Barceloneta") makes masking copy the
+# article untranslated.  Strip it so the MT model translates the article; keep it only for names that are always
+# written with it (official proper names).  https://spacy.io/api/entityruler (patterns are plain strings here).
+_ARTICLE_RX = re.compile(r"^(the|il|lo|la|le|l['\u2019]|el|los|las|gli|i|les|un|una|une)(?:\s+|(?<=['\u2019]))",
+                         re.IGNORECASE)
+# Names always written with their article (casefolded; prefix match on a word boundary).  Kept on purpose:
+#   La Rambla (+ de Catalunya, Las Ramblas, Les Rambles), La Boqueria, La Pedrera, El Born, El Prat, L'Eixample
+#   (Barcelona proper names); Le Marais, La Defense/Defense, Les Invalides (Paris); Le Meridien/Meridien (brand).
+KEEP_ARTICLE_NAMES = (
+    "la rambla", "las ramblas", "les rambles", "la boqueria", "la pedrera", "el born", "el prat",
+    "l'eixample", "l\u2019eixample", "le marais", "la d\u00e9fense", "la defense", "les invalides",
+    "le m\u00e9ridien", "le meridien",
+)
+HOTEL_STRIP_ARTICLES = ("the",)   # dataset hotel names: only English "The"; "Le Meurice" / "La Villa Maillot" are official
+
+
+def strip_leading_article(text: str, only: tuple[str, ...] | None = None) -> str:
+    """Remove one leading determiner unless the name is in KEEP_ARTICLE_NAMES.
+
+    ``only`` restricts which articles may be stripped (hotel names use HOTEL_STRIP_ARTICLES).  An all-caps token
+    ("UNA Hotels") is a brand, not the article.  The remainder must keep >= 2 characters starting with a letter/digit.
+    """
+    t = _WS.sub(" ", text).strip()
+    m = _ARTICLE_RX.match(t)
+    if not m:
+        return t
+    tok = m.group(1)
+    letters = tok.rstrip("'\u2019")
+    if len(letters) > 1 and letters.isupper():
+        return t
+    if only is not None and tok.lower() not in only:
+        return t
+    low = t.casefold()
+    if any(low == k or low.startswith(k + " ") for k in KEEP_ARTICLE_NAMES):
+        return t
+    rest = t[m.end():].strip()
+    if len(rest) < 2 or not rest[0].isalnum():
+        return t
+    return rest
+
+
 
 def _norm_ent_text(text: str) -> str:
     t = _WS.sub(" ", text).strip(" \t\n\r.,;:!?\"'()[]")
-    t = re.sub(r"^(the|a|an)\s+", "", t, flags=re.I)
-    return t.strip()
+    t = re.sub(r"^(a|an)\s+", "", t, flags=re.I)
+    return strip_leading_article(t)
 
 
 def _ner_ok(text: str) -> bool:
@@ -410,21 +453,39 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
     Every item validates against schemas/gazetteer.schema.json (items).
     """
     by_lower: dict[str, dict] = {}
+    # W3c: strip leading articles from every NER/ruler text (keep-list exempt) and re-aggregate the counts.
+    _norm: Counter = Counter()
+    for (text, label, city), n in entity_counts.items():
+        _norm[(strip_leading_article(text), label, city)] += n
+    entity_counts = dict(_norm)
+
+    def _put(entry: dict, stripped: bool) -> None:
+        """Insert unless the key exists; a collision caused by stripping merges (mask False wins, same-source counts add)."""
+        key = entry["text"].lower()
+        old = by_lower.get(key)
+        if old is None:
+            by_lower[key] = entry
+        elif stripped:
+            old["mask"] = bool(old["mask"] and entry["mask"])
+            if old["source"] == entry["source"] and entry["source"] != "ruler":   # ruler counts are per surface already
+                old["count"] += entry["count"]
 
     # 1. ruler: every pattern, count = hits of that surface form (summed over cities)
     hits: Counter = Counter()
-    pattern_keys = {(p["pattern"].lower(), p["label"]) for p in load_patterns() if isinstance(p["pattern"], str)}
+    pattern_keys = {(strip_leading_article(p["pattern"]).lower(), p["label"])
+                    for p in load_patterns() if isinstance(p["pattern"], str)}
     for (text, label, _city), n in entity_counts.items():
         if label in RULER_LABELS or (text.lower(), label) in pattern_keys:   # incl. GPE exonym patterns
             hits[(text.lower(), label)] += n
     for p in load_patterns():
         if not isinstance(p["pattern"], str):
             continue
-        text = p["pattern"]
+        text = strip_leading_article(p["pattern"])
+        stripped = text != p["pattern"]
         if not (2 <= len(text) <= 80):
             continue
         key = text.lower()
-        if key in by_lower:
+        if key in by_lower and not stripped:
             continue
         e = {"text": text, "label": p["label"], "city": p.get("city"),
              "count": int(hits.get((key, p["label"]), 0)), "source": "ruler",
@@ -433,7 +494,7 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
             e["canonical"] = p["canonical"]
         if p.get("lang"):
             e["lang"] = p["lang"]
-        by_lower[key] = e
+        _put(e, stripped)
 
     # 2. dataset hotel names
     hotel_counts: Counter = Counter()
@@ -446,14 +507,20 @@ def build_gazetteer_entries(entity_counts: dict, reviews: list[dict], min_ner_co
         if name and 2 <= len(name) <= 80:
             hotel_counts[name] += 1
             hotel_city[name][r["city"]] += 1
+    stripped_counts: Counter = Counter()                             # merge "The X" + "X" before the keep/mask decision
+    stripped_city: dict[str, Counter] = defaultdict(Counter)
     for name, n in hotel_counts.items():
-        key = name.lower()
+        text = strip_leading_article(name, only=HOTEL_STRIP_ARTICLES)    # "The Westin Palace" -> "Westin Palace"
+        stripped_counts[text] += n
+        stripped_city[text].update(hotel_city[name])
+    for text, n in stripped_counts.items():
+        key = text.lower()
         if key in by_lower:
             continue
-        keep, do_mask = hotel_entry_ok(name, n, lowercase_seen)
+        keep, do_mask = hotel_entry_ok(text, n, lowercase_seen)
         if not keep:
             continue
-        by_lower[key] = {"text": name, "label": "HOTEL", "city": hotel_city[name].most_common(1)[0][0],
+        by_lower[key] = {"text": text, "label": "HOTEL", "city": stripped_city[text].most_common(1)[0][0],
                          "count": n, "source": "dataset", "mask": do_mask}
 
     # 3. statistical NER

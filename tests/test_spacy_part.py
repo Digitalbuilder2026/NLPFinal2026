@@ -168,7 +168,7 @@ def test_descriptive_names_highlight_only_cores_masked():                  # R4 
     assert _pat("Musée d'Orsay")["mask"] is True            # used verbatim in English
     from scripts.mt import masking
     out, _ = masking.mask("We saw the Eiffel Tower and Sforza Castle.", _entries_for())
-    assert out == "We saw the XENT0X Tower and XENT1X Castle."
+    assert out == "We saw the Eiffel Tower and Sforza Castle."   # W3c masking: mask:false names win the span, shorter cores do not mask inside
 
 
 def test_ambiguous_names_not_masked():                                      # R4 #9 / R5 #2
@@ -235,3 +235,63 @@ def test_phrase_info_and_svg_accept_parsed_doc(nlp):                        # R5
     doc = nlp("Where is the train station?")
     assert sp.phrase_info(nlp, "", doc=doc) == sp.phrase_info(nlp, "Where is the train station?")
     assert sp.dep_svg(nlp, "", doc=doc).startswith("<svg")
+
+
+# ----------------------------------------------------------------- W3c-SPACY-2: leading articles
+
+@pytest.mark.parametrize("raw,want", [
+    ("the Westin", "Westin"), ("The Marais", "Marais"), ("il Duomo", "Duomo"), ("Il Duomo", "Duomo"),
+    ("la Barceloneta", "Barceloneta"), ("Le Louvre", "Louvre"), ("L'Ultima Cena", "Ultima Cena"),
+    ("l’Ultima Cena", "Ultima Cena"), ("gli Uffizi", "Uffizi"), ("Los Gigantes", "Gigantes"), ("un Hotel Arts", "Hotel Arts"),
+    ("UNA Hotels", "UNA Hotels"),                       # brand, not the article
+    ("La Rambla", "La Rambla"), ("Las Ramblas", "Las Ramblas"), ("Les Invalides", "Les Invalides"),
+    ("La Pedrera", "La Pedrera"), ("La Boqueria Market", "La Boqueria Market"), ("Le Marais", "Le Marais"),
+    ("El Born", "El Born"), ("L'Eixample", "L'Eixample"), ("La Défense", "La Défense"),
+    ("Le Méridien", "Le Méridien"),
+])
+def test_strip_leading_article(raw, want):
+    assert sp.strip_leading_article(raw) == want
+
+
+def test_patterns_have_no_stripped_articles():
+    texts = [p["pattern"] for p in sp.load_patterns() if isinstance(p["pattern"], str)]
+    assert all(sp.strip_leading_article(t) == t for t in texts)          # idempotent: nothing left to strip
+    keys = [(t.lower(), p["label"]) for t, p in zip(texts, [q for q in sp.load_patterns() if isinstance(q["pattern"], str)])]
+    assert len(keys) == len(set(keys))                                    # deduplicated
+    for kept in ("La Rambla", "La Pedrera", "Les Invalides", "Le Marais", "El Born"):
+        assert kept in texts
+    for gone in ("The Westin", "Il Duomo", "La Barceloneta", "The Marais", "Le Louvre"):
+        assert gone not in texts
+
+
+def test_gazetteer_strips_articles_and_merges_masks():
+    counts = {("the Isola Verde", "FAC", "Milan"): 4, ("Isola Verde", "FAC", "Milan"): 2, ("la Rambla", "LANDMARK", "Barcelona"): 3,
+              ("La Rambla", "LANDMARK", "Barcelona"): 3, ("the Hotel Zed", "ORG", "Paris"): 6}
+    reviews = _hotel_reviews(["The Westin Palace"], 4) + _hotel_reviews(["Westin Palace"], 3) + _hotel_reviews(["Le Meurice"], 5)
+    by = {e["text"].lower(): e for e in _entries_for(reviews, counts)}
+    assert "the westin palace" not in by and by["westin palace"]["count"] == 7 and by["westin palace"]["source"] == "dataset"
+    assert "le meurice" in by and "meurice" not in by                    # French hotel article is part of the name
+    assert by["isola verde"]["count"] == 6 and "the isola verde" not in by
+    assert "hotel zed" in by or "the hotel zed" not in by
+    assert not any(e["text"].lower().startswith(("the ", "il ", "lo ", "gli ")) for e in by.values())
+    assert "la rambla" in by and by["la rambla"]["source"] == "ruler"
+
+
+def test_gazetteer_dedupe_keeps_mask_false():
+    # "Le Louvre"-style collision: a stripped duplicate with mask False must make the merged entry mask False.
+    sp._PATTERN_CACHE.clear()
+    orig = sp.load_patterns
+    pats = [{"label": "LANDMARK", "pattern": "Duomo", "city": "Milan", "mask": True},
+            {"label": "LANDMARK", "pattern": "Il Duomo", "city": "Milan", "mask": False}]
+    sp.load_patterns = lambda path=None: pats
+    try:
+        by = {e["text"]: e for e in _entries_for()}
+    finally:
+        sp.load_patterns = orig
+    assert by["Duomo"]["mask"] is False and "Il Duomo" not in by
+
+
+def test_barcelo_mojibake_repaired():
+    assert sp.repair_hotel_name("Barcel Raval") == "Barcel\u00f3 Raval"
+    by = {e["text"]: e for e in _entries_for(_hotel_reviews(["Barcel Raval", "Barcel Sants"], 5))}
+    assert by["Barcel\u00f3 Raval"]["label"] == "HOTEL" and "Barcel Raval" not in by

@@ -78,3 +78,15 @@ State: 227 pytest pass (before spaCy rebuild); Playwright fast 15/15, 0 off-orig
 Step timings (W2, single steps): build_nlp 36–39 s; translate_phrasebook 291 s cold / 10 s cached; evaluate 243 s cold / 23 s cached; npm ci 28 s; vite 1 s. Cold total ≈ 11 min + downloads (over the 10 min target; caches mitigate).
 Running: W3a full build (--fresh, then cached rerun, plus build_nlp determinism check).
 Next: W3b in parallel (QA full pytest + Playwright incl. @slow + network audit + multi-direction E2E; EVAL check eval.json + copy; FE polish; BUILD README with deploy steps + credits/size risk), W3c fixes, W4 meta audit, push to main.
+
+## RESUME HERE — checkpoint before usage limit (2026-12-03)
+Done and committed: W0, W1, W2, W2b (all owners), reviews R1–R8 (docs/reviews/), W3a full local build PASS (docs/reviews/W3a-build-handoff.md), W3b README, W3b FE polish, W3b EVAL (eval.json checked; content stamp), W3c lemma stamp, W3c MT (mask:false spans block nested masks; plan §2.1 amended), W3c FE entity tooltip.
+WIP committed as checkpoint (agents may not have finished — re-verify): scripts/nlp/entity_patterns.json, scripts/nlp/spacy_part.py, tests/test_spacy_part.py (spacy-expert W3c: strip leading determiners like "the Westin", "il Duomo" except official names such as "La Rambla"; ensure "Barceló Raval" in gazetteer), tests/e2e/specs/phrasebook.spec.js, tests/e2e/specs/multi-direction.spec.js (qa-engineer W3b: full pytest + Playwright incl. @slow, EN→ES→IT→FR back-to-back, network audit).
+Remaining steps:
+1. spacy-expert: finish/verify determiner stripping; `.venv/bin/python -m pytest tests/test_spacy_part.py -q`; `.venv/bin/python -m scripts.build_nlp`.
+2. evaluation-analyst: filter `partial_masks` in scripts/evaluate.py to mask:true spans (`[f for f in found if f.get("mask", True)]`); rerun `.venv/bin/python -m scripts.evaluate --force`; check notes/copy still match.
+3. Rebuild: `bash scripts/netlify_build.sh` (fresh container: needs .venv + caches → first run is the cold build; allow ~15 min; HF_HUB_DISABLE_XET=1; NLTK needs NLTK_ALLOW_PROXIED_URLOPEN=1 SSL_CERT_FILE=/root/.ccr/ca-bundle.crt).
+4. qa-engineer W3b re-run against the final web/dist: `.venv/bin/python -m pytest -q`, `-m slow`, Playwright all specs incl. @slow (`--trace off`, never `playwright install`), "Network audit: N requests, 0 off-origin".
+5. meta-agent W4 audit (plan §5 "PROMPT: meta-agent (W4 audit)"), writes knowledge/meta-agent/audit-log.md.
+6. Plan §6 sign-off: git status clean; `git grep -nE "hf_[A-Za-z0-9]{20,}"` empty; DoD ticked; then `git push origin HEAD:main` (user asked to push everything to main). Netlify builds main; check first deploy log time (< 15 min) and size.
+Known risks: deploy ≈ 747 MB (models 705 MB); Free plan credits (README §6); Netlify docs links unverified (docs.netlify.com blocked in container).

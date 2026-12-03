@@ -8,10 +8,11 @@ test("phrasebook renders entries, search filters, category filter works", async 
   expect(total).toBeGreaterThan(0);
 
   await page.getByTestId("phrasebook-search").fill("station");
-  await expect.poll(async () => entries.count()).toBeLessThanOrEqual(total);
+  // The page debounces search input by 150 ms, so wait for the filtered result instead of reading the count at once.
+  await expect(entries.first()).toContainText(/station/i);
   const filtered = await entries.count();
   expect(filtered).toBeGreaterThan(0);
-  expect((await entries.first().innerText()).toLowerCase()).toContain("station");
+  expect(filtered).toBeLessThanOrEqual(total);
 
   await page.getByTestId("phrasebook-search").fill("");
   const cat = page.getByTestId("phrasebook-category");
