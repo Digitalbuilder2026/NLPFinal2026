@@ -1,5 +1,7 @@
 # 05 — Netlify: What It Can and Cannot Run, and the Recommended Architecture
 
+> **Note:** superseded by [07-all-netlify-exam-architecture.md](07-all-netlify-exam-architecture.md) as the chosen architecture. This doc remains the reference for Netlify capabilities and limits.
+
 **Constraint:** the app **must** be deployed on Netlify (free plan). NLTK and spaCy are **Python** libraries. The core question is where Python can execute.
 
 Sources checked Dec 2026: docs.netlify.com (Available software at build time, Functions get-started/configuration/billing, Edge Functions limits), the Netlify blog (configurable Python versions), pyodide.org package list (v314.0.8), and the Hugging Face Hub.
