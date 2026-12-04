@@ -91,3 +91,8 @@ Remaining steps:
 5. meta-agent W4 audit (plan §5 "PROMPT: meta-agent (W4 audit)"), writes knowledge/meta-agent/audit-log.md.
 6. Plan §6 sign-off: git status clean; `git grep -nE "hf_[A-Za-z0-9]{20,}"` empty; DoD ticked; then `git push origin HEAD:main` (user asked to push everything to main). Netlify builds main; check first deploy log time (< 15 min) and size.
 Known risks: deploy ≈ 747 MB (models 705 MB); Free plan credits (README §6); Netlify docs links unverified (docs.netlify.com blocked in container).
+
+### Session 2 progress (2026-12-04)
+- Container kept caches (.venv, .cache 3 GB, web/public/models), so the rebuild in step 3 is a cached run, not a cold one.
+- Running in parallel: step 2 (evaluation-analyst: partial_masks filter + eval rerun) and step 3b (frontend-engineer: BUG-1 idle warm-up fix, verify 12/12 loads).
+- Next: when both are committed → step 3 rebuild (`bash scripts/netlify_build.sh`) → step 4 QA + step 5 meta-agent W4 in parallel → step 6 sign-off and `git push origin HEAD:main`.
