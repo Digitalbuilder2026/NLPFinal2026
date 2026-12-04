@@ -6,6 +6,7 @@ import { badge } from "../components/badge.js";
 import { statusLine, describeProgress, makeModelProgress, friendlyModelError } from "../components/status.js";
 import { getModule, NOT_BUILT } from "../components/optional.js";
 import { tryLoadData, dataUrl } from "../data.js";
+import { currentRoute } from "../router.js";
 
 const MAX_CHARS = 500;
 const TONE_THRESHOLD = -0.5;
@@ -174,20 +175,33 @@ export async function render(root) {
       mtStatus.set(`Could not load the ${name} model: ${friendlyModelError(err, name)}`);
     }
   }
+  // The page nodes are attached to the root only at the end of render(), and requestIdleCallback can fire before
+  // that. `input.isConnected` is true only while this Translate page is on screen, so it covers both "not mounted
+  // yet" (retry) and "user navigated away" (stop). Fix for BUG-1 (warm-up was silently skipped).
+  const onScreen = () => input.isConnected && currentRoute() === "translate";
   let warmTimer;
   function scheduleWarm() {
     clearTimeout(warmTimer);
     warmTimer = setTimeout(() => {
-      if (!root.isConnected) return;
+      if (!onScreen()) return;
       warmModel();
     }, 400);
   }
-  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 500));
-  idle(() => {
-    if (!root.isConnected) return;
-    warmNlp().catch(() => {});
+  let warmStarted = false;
+  function startIdleWarm(tries = 0) {
+    if (warmStarted) return;
+    if (!onScreen()) {
+      // Not mounted yet: retry briefly. After ~5 s give up (user left Translate); run() still warms on demand.
+      if (tries < 20 && currentRoute() === "translate") setTimeout(() => startIdleWarm(tries + 1), 250);
+      return;
+    }
+    warmStarted = true;
+    warmNlp().catch(() => {}); // idempotent: shares nlpWarm with run()
     warmModel();
-  });
+  }
+  // https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback ; the timeout stops it starving.
+  if (window.requestIdleCallback) window.requestIdleCallback(() => startIdleWarm(), { timeout: 2000 });
+  else setTimeout(() => startIdleWarm(), 500);
 
   // ---- main action ----
   async function run() {
