@@ -99,3 +99,9 @@ Known risks: deploy ≈ 747 MB (models 705 MB); Free plan credits (README §6); 
 - Steps 2, 3b, 3 DONE: eval rerun committed (masked BLEU up in every direction; fr-en now 67.5→68.0; partial masks EN1/ES2/IT1/FR1, wide 0); BUG-1 fixed (12/12 loads warm up); rebuild `bash scripts/netlify_build.sh` exit 0 in 27 s (cached).
 - Running in parallel: step 4 (qa-engineer final regression incl. @slow, BUG-1 8/8 check, FLAKE-1 ×3) and step 5 (meta-agent W4 audit → knowledge/meta-agent/audit-log.md + stale knowledge notes).
 - After both: commit their files, then step 6 sign-off (git status clean, secret grep, repo size, DoD) and `git push origin HEAD:main`.
+
+## SIGN-OFF — 2026-12-04 (build complete)
+- Step 4 QA final regression PASS: pytest 291 passed (+1 slow passed); Playwright 25/25 incl. @slow; network audit 62 requests, 0 off-origin; BUG-1 8/8; FLAKE-1 3/3 pass. NLTK ready 4.9 s; first translation 4.4–4.8 s; warm 0.8 s.
+- Step 5 meta-agent W4 audit committed (knowledge/meta-agent/audit-log.md; 8 knowledge notes refreshed). Prompt/skill proposals S1–S9, A1, D1, P-ORC listed there for the user to approve; not applied.
+- Step 6 checks: git status clean; no hf_ tokens; tracked repo ≈ 1.1 MB; no generated assets tracked; README present; Resources links in header + footer; full build exit 0.
+- Pushed to main (fast-forward). Next: watch the first Netlify deploy (build time < 15 min, ~747 MB upload, Tatoeba BLEU with HF_TOKEN).
