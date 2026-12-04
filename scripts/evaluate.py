@@ -307,10 +307,12 @@ def partial_masks(source: str, gold_src: list[str], masking, entries: list[dict]
       "partial" - the masked span lies inside the gold name ('Güell' inside 'Park Güell'),
       "wider"   - the masked span contains the gold name plus extra words ('il Duomo' for 'Duomo'),
       "crossing" - the spans overlap otherwise.
-    Uses masking.find_entities (offsets into the NFC text), the same matcher the app uses.
+    Uses masking.find_entities (offsets into the NFC text), the same matcher the app uses. Since W3c
+    find_entities returns every matched span with a "mask" flag (mask:false spans win the longest match
+    and block shorter masked ones); only spans that masking.mask() really replaces are compared here.
     """
     src = unicodedata.normalize("NFC", source)
-    found = masking.find_entities(src, entries)
+    found = [f for f in masking.find_entities(src, entries) if f.get("mask", True)]
     out = []
     for gs, ge in _gold_spans(src, gold_src):
         for f in found:
@@ -558,9 +560,9 @@ def build_eval(pairs_doc: dict, sample: dict, gazetteer: dict, tatoeba: dict | N
         notes.append(
             f"E3 partial masking: in a few of the {diag['n_sentences']} test sentences the masker protected "
             f"only part of a multi-word name (sentences per source language: {counts}; e.g. {names}). "
-            "The longer gazetteer entry for the full name is highlight-only (mask:false) and does not stop "
-            "a shorter masked entry inside it, so the model sees half a name and may reorder or translate "
-            "the rest, which can lose the name in condition B.")
+            "The gazetteer has no entry for the full name as written, so a shorter masked entry inside it "
+            "matched; the model sees half a name and may reorder or translate the rest, which can lose the "
+            "name in condition B.")
     if any(diag["wider_by_lang"].values()):
         counts = ", ".join(f"{lang.upper()} {k}" for lang, k in diag["wider_by_lang"].items())
         names = "; ".join(diag["wider_names"][:4])

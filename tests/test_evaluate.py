@@ -58,21 +58,24 @@ def make_marian_stub(calls: list) -> types.ModuleType:
 
 
 def make_masking_stub() -> types.ModuleType:
-    """Minimal version of the section 2.1 interface (longest match, case-insensitive, mask==True)."""
+    """Minimal version of the section 2.1 interface as amended in W3c: longest match over ALL entries,
+    case-insensitive; every span carries a "mask" flag (mask:false spans block shorter masked ones);
+    mask() replaces only mask==True spans."""
     m = types.ModuleType("scripts.mt.masking")
 
     def find_entities(text, entries):
         found, taken = [], [False] * len(text)
-        for e in sorted((e for e in entries if e.get("mask")), key=lambda e: -len(e["text"])):
+        for e in sorted(entries, key=lambda e: -len(e["text"])):
             for mt in re.finditer(r"(?<!\w)" + re.escape(e["text"]) + r"(?!\w)", text, re.IGNORECASE):
                 if not any(taken[mt.start():mt.end()]):
                     taken[mt.start():mt.end()] = [True] * (mt.end() - mt.start())
-                    found.append({"text": mt.group(0), "label": e["label"], "start": mt.start(), "end": mt.end()})
+                    found.append({"text": mt.group(0), "label": e["label"], "start": mt.start(), "end": mt.end(),
+                                  "mask": e.get("mask", True) is not False})
         return sorted(found, key=lambda f: f["start"])
 
     def mask(text, entries):
         out, mapping, pos = [], [], 0
-        for i, f in enumerate(find_entities(text, entries)):
+        for i, f in enumerate(f for f in find_entities(text, entries) if f["mask"]):
             out.append(text[pos:f["start"]])
             out.append(f"XENT{i}X")
             mapping.append({"placeholder": f"XENT{i}X", "text": f["text"], "label": f["label"]})
@@ -340,10 +343,17 @@ def test_partial_masks_and_comments(stubs):
                {"text": "Güell", "label": "LANDMARK", "mask": True},
                {"text": "Louvre", "label": "LANDMARK", "mask": True}]
     src = "Two tickets for Park Güell, please."
-    assert evaluate.partial_masks(src, ["Park Güell"], masking, entries) == [("Park Güell", "Güell", "partial")]
+    # W3c rule: the mask:false "Park Güell" wins the span and blocks the nested masked "Güell", and a
+    # highlight-only span is not a mask, so nothing is reported.
+    assert evaluate.partial_masks(src, ["Park Güell"], masking, entries) == []
+    # Without a full-name entry the nested masked entry still matches and is reported as partial.
+    assert evaluate.partial_masks(src, ["Park Güell"], masking, entries[1:]) == [("Park Güell", "Güell", "partial")]
     assert evaluate.partial_masks("Where is the Louvre?", ["Louvre"], masking, entries) == []
     wide = [{"text": "il Duomo", "label": "LANDMARK", "mask": True}]
     assert evaluate.partial_masks("Dov'è il Duomo?", ["Duomo"], masking, wide) == [("Duomo", "il Duomo", "wider")]
+    # A wider highlight-only span (mask:false) is not a wide mask.
+    wide_hl = [{"text": "il Duomo", "label": "LANDMARK", "mask": False}]
+    assert evaluate.partial_masks("Dov'è il Duomo?", ["Duomo"], masking, wide_hl) == []
     c = evaluate._comment(["Duomo"], ["Duomo"], "the cathedral", "il Duomo", False, [("Duomo", "il Duomo", "wider")])
     assert c.startswith("The masked span included extra words")
     c = evaluate._comment(["Park Güell"], ["Park Güell"], "para Park Güell", "para el Parque Güell", False,
