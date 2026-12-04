@@ -96,3 +96,6 @@ Known risks: deploy ≈ 747 MB (models 705 MB); Free plan credits (README §6); 
 - Container kept caches (.venv, .cache 3 GB, web/public/models), so the rebuild in step 3 is a cached run, not a cold one.
 - Running in parallel: step 2 (evaluation-analyst: partial_masks filter + eval rerun) and step 3b (frontend-engineer: BUG-1 idle warm-up fix, verify 12/12 loads).
 - Next: when both are committed → step 3 rebuild (`bash scripts/netlify_build.sh`) → step 4 QA + step 5 meta-agent W4 in parallel → step 6 sign-off and `git push origin HEAD:main`.
+- Steps 2, 3b, 3 DONE: eval rerun committed (masked BLEU up in every direction; fr-en now 67.5→68.0; partial masks EN1/ES2/IT1/FR1, wide 0); BUG-1 fixed (12/12 loads warm up); rebuild `bash scripts/netlify_build.sh` exit 0 in 27 s (cached).
+- Running in parallel: step 4 (qa-engineer final regression incl. @slow, BUG-1 8/8 check, FLAKE-1 ×3) and step 5 (meta-agent W4 audit → knowledge/meta-agent/audit-log.md + stale knowledge notes).
+- After both: commit their files, then step 6 sign-off (git status clean, secret grep, repo size, DoD) and `git push origin HEAD:main`.
